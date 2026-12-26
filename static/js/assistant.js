@@ -1,149 +1,466 @@
-/* Multilingual AI Farmer Assistant UI (Honest Local Guide — No AI API Connected) */
+
+/* AgriSense - Multilingual AI Farmer Assistant
+   Gemini AI + Five Languages + Voice Input + Slow Voice Output
+*/
 
 document.addEventListener("DOMContentLoaded", () => {
+
   const UI_STRINGS = {
     en: {
-      welcome:
-        "Hello! I am the AgriSense Assistant UI running in offline preview mode (no external AI API connected). Ask me about crop recommendation, smart irrigation, marketplace, or price prediction.",
-      placeholder: "Ask about crops, irrigation, marketplace, or prices...",
-      banner:
-        "Preview Mode: No external AI API is connected yet. Responses come strictly from local AgriSense project info.",
-      prompts: [
-        "How does crop recommendation work?",
-        "How does smart irrigation use ESP32?",
-        "Is price prediction active?",
-        "How do I sell crops on the marketplace?",
-      ],
+      welcome: "Hello! Welcome to AgriSense. Ask me about farming, crops, irrigation, soil, prices or the marketplace.",
+      placeholder: "Ask about crops, irrigation, marketplace or prices...",
+      banner: "AgriSense AI Farmer Assistant",
+      mic: "🎤 Speak",
+      stop: "⏹ Stop",
+      voiceOn: "🔊 Voice ON",
+      voiceOff: "🔇 Voice OFF",
+      listening: "Listening... Speak now.",
+      notSupported: "Voice recognition is not supported in this browser. Please use Chrome.",
+      micError: "Microphone error. Please allow microphone access.",
+      error: "Could not reach the AgriSense server."
     },
     kn: {
-      welcome:
-        "ನಮಸ್ಕಾರ! ನಾನು AgriSense ಸಹಾಯಕ UI (ಆಫ್‌ಲೈನ್ ಪೂರ್ವವೀಕ್ಷಣೆ — ಯಾವುದೇ ಬಾಹ್ಯ AI API ಸಂಪರ್ಕವಾಗಿಲ್ಲ). ಬೆಳೆ ಶಿಫಾರಸು, ಸ್ಮಾರ್ಟ್ ನೀರಾವರಿ, ಮಾರುಕಟ್ಟೆ ಅಥವಾ ಬೆಲೆ ಮುನ್ಸೂಚನೆ ಬಗ್ಗೆ ಕೇಳಿ.",
-      placeholder: "ಬೆಳೆ, ನೀರಾವರಿ, ಮಾರುಕಟ್ಟೆ ಅಥವಾ ಬೆಲೆ ಬಗ್ಗೆ ಕೇಳಿ...",
-      banner:
-        "ಪೂರ್ವವೀಕ್ಷಣೆ ಮೋಡ್: ಬಾಹ್ಯ AI API ಇನ್ನೂ ಸಂಪರ್ಕಗೊಂಡಿಲ್ಲ. ಉತ್ತರಗಳು ಸ್ಥಳೀಯ AgriSense ಮಾಹಿತಿಯಿಂದ ಮಾತ್ರ.",
-      prompts: [
-        "ಬೆಳೆ ಶಿಫಾರಸು ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ?",
-        "ಸ್ಮಾರ್ಟ್ ನೀರಾವರಿ ESP32 ಮಾಹಿತಿ",
-        "ಬೆಲೆ ಮುನ್ಸೂಚನೆ ಲಭ್ಯವಿದೆಯೇ?",
-        "ಮಾರುಕಟ್ಟೆಯಲ್ಲಿ ಬೆಳೆ ಮಾರುವುದು ಹೇಗೆ?",
-      ],
+      welcome: "ನಮಸ್ಕಾರ ರೈತ ಬಂಧುಗಳೇ! ನಾನು AgriSense AI ಸಹಾಯಕ. ಕೃಷಿ, ಬೆಳೆ, ನೀರಾವರಿ, ಮಣ್ಣು ಮತ್ತು ಮಾರುಕಟ್ಟೆ ಬಗ್ಗೆ ಕೇಳಿ.",
+      placeholder: "ಕೃಷಿ ಅಥವಾ ಬೆಳೆ ಬಗ್ಗೆ ನಿಮ್ಮ ಪ್ರಶ್ನೆ ಕೇಳಿ...",
+      banner: "AgriSense AI ರೈತ ಸಹಾಯಕ",
+      mic: "🎤 ಮಾತನಾಡಿ",
+      stop: "⏹ ನಿಲ್ಲಿಸಿ",
+      voiceOn: "🔊 ಧ್ವನಿ ON",
+      voiceOff: "🔇 ಧ್ವನಿ OFF",
+      listening: "ಕೇಳುತ್ತಿದ್ದೇನೆ... ಮಾತನಾಡಿ.",
+      notSupported: "ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಧ್ವನಿ ಗುರುತಿಸುವಿಕೆ ಲಭ್ಯವಿಲ್ಲ. Chrome ಬಳಸಿ.",
+      micError: "ಮೈಕ್ರೋಫೋನ್ ಅನುಮತಿ ನೀಡಿ.",
+      error: "AgriSense ಸರ್ವರ್ ಸಂಪರ್ಕಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ."
     },
     hi: {
-      welcome:
-        "नमस्ते! मैं AgriSense असिस्टेंट UI हूँ (ऑफ़लाइन प्रीव्यू मोड — कोई बाहरी AI API नहीं जुड़ा है)। फसल सिफ़ारिश, स्मार्ट सिंचाई, किसान बाज़ार या मूल्य पूर्वानुमान के बारे में पूछें।",
-      placeholder: "फसल, सिंचाई, बाज़ार या कीमत के बारे में पूछें...",
-      banner:
-        "प्रीव्यू मोड: अभी कोई बाहरी AI API कनेक्ट नहीं है। उत्तर केवल स्थानीय AgriSense जानकारी पर आधारित हैं।",
-      prompts: [
-        "फसल सिफ़ारिश कैसे काम करती है?",
-        "स्मार्ट सिंचाई ESP32 जानकारी",
-        "क्या फसल मूल्य पूर्वानुमान सक्रिय है?",
-        "बाज़ार में फसल कैसे बेचें?",
-      ],
+      welcome: "नमस्ते किसान भाइयों! मैं AgriSense AI सहायक हूँ। खेती, फसल, सिंचाई, मिट्टी और बाजार के बारे में पूछें।",
+      placeholder: "खेती या फसल के बारे में पूछें...",
+      banner: "AgriSense AI किसान सहायक",
+      mic: "🎤 बोलें",
+      stop: "⏹ रोकें",
+      voiceOn: "🔊 आवाज ON",
+      voiceOff: "🔇 आवाज OFF",
+      listening: "सुन रहा हूँ... बोलिए।",
+      notSupported: "इस ब्राउज़र में आवाज पहचान उपलब्ध नहीं है। Chrome का उपयोग करें।",
+      micError: "कृपया माइक्रोफ़ोन की अनुमति दें।",
+      error: "AgriSense सर्वर से संपर्क नहीं हो पाया।"
     },
     te: {
-      welcome:
-        "నమస్కారం! నేను AgriSense అసిస్టెంట్ UI (ఆఫ్‌లైన్ ప్రివ్యూ మోడ్ — బాహ్య AI API కనెక్ట్ కాలేదు). పంట సూచన, స్మార్ట్ నీటిపారుదల, మార్కెట్ లేదా ధర అంచనా గురించి అడగండి.",
-      placeholder: "పంట, నీటిపారుదల, మార్కెట్ లేదా ధర గురించి అడగండి...",
-      banner:
-        "ప్రివ్యూ మోడ్: బాహ్య AI API ఇంకా కనెక్ట్ చేయబడలేదు. సమాధానాలు స్థానిక AgriSense సమాచారం మాత్రమే.",
-      prompts: [
-        "పంట సూచన ఎలా పనిచేస్తుంది?",
-        "స్మార్ట్ నీటిపారుదల ESP32 వివరాలు",
-        "ధర అంచనా అందుబాటులో ఉందా?",
-        "మార్కెట్‌లో పంటలు ఎలా అమ్మాలి?",
-      ],
+      welcome: "నమస్కారం రైతు సోదరులారా! నేను AgriSense AI సహాయకుడిని. వ్యవసాయం, పంటలు, నీటిపారుదల, నేల మరియు మార్కెట్ గురించి అడగండి.",
+      placeholder: "వ్యవసాయం లేదా పంట గురించి అడగండి...",
+      banner: "AgriSense AI రైతు సహాయకుడు",
+      mic: "🎤 మాట్లాడండి",
+      stop: "⏹ ఆపండి",
+      voiceOn: "🔊 వాయిస్ ON",
+      voiceOff: "🔇 వాయిస్ OFF",
+      listening: "వింటున్నాను... మాట్లాడండి.",
+      notSupported: "ఈ బ్రౌజర్‌లో వాయిస్ గుర్తింపు అందుబాటులో లేదు. Chrome ఉపయోగించండి.",
+      micError: "దయచేసి మైక్రోఫోన్ అనుమతి ఇవ్వండి.",
+      error: "AgriSense సర్వర్‌ను సంప్రదించలేకపోయాము."
     },
     ta: {
-      welcome:
-        "வணக்கம்! நான் AgriSense உதவியாளர் UI (ஆஃப்லைன் முன்னோட்டம் — வெளிப்புற AI API இணைக்கப்படவில்லை). பயிர் பரிந்துரை, ஸ்மார்ட் நீர்ப்பாசனம், சந்தை அல்லது விலை கணிப்பு பற்றி கேளுங்கள்.",
-      placeholder: "பயிர், நீர்ப்பாசனம், சந்தை அல்லது விலை பற்றி கேளுங்கள்...",
-      banner:
-        "முன்னோட்ட நிலை: வெளிப்புற AI API இன்னும் இணைக்கப்படவில்லை. பதில்கள் உள்ளூர் AgriSense தகவல் மட்டுமே.",
-      prompts: [
-        "பயிர் பரிந்துரை எப்படி செயல்படுகிறது?",
-        "ஸ்மார்ட் நீர்ப்பாசனம் ESP32 தகவல்",
-        "விலை கணிப்பு செயல்படுகிறதா?",
-        "சந்தையில் பயிர்களை விற்பது எப்படி?",
-      ],
-    },
+      welcome: "வணக்கம் விவசாய நண்பர்களே! நான் AgriSense AI உதவியாளர். விவசாயம், பயிர்கள், நீர்ப்பாசனம், மண் மற்றும் சந்தை பற்றி கேளுங்கள்.",
+      placeholder: "விவசாயம் அல்லது பயிர் பற்றி கேளுங்கள்...",
+      banner: "AgriSense AI விவசாய உதவியாளர்",
+      mic: "🎤 பேசுங்கள்",
+      stop: "⏹ நிறுத்து",
+      voiceOn: "🔊 குரல் ON",
+      voiceOff: "🔇 குரல் OFF",
+      listening: "கேட்கிறேன்... பேசுங்கள்.",
+      notSupported: "இந்த உலாவியில் குரல் அங்கீகாரம் இல்லை. Chrome பயன்படுத்தவும்.",
+      micError: "மைக்ரோஃபோன் அனுமதி வழங்கவும்.",
+      error: "AgriSense சேவையகத்தை அணுக முடியவில்லை."
+    }
   };
 
+  const SPEECH_LANGUAGES = {
+    en: "en-IN",
+    kn: "kn-IN",
+    hi: "hi-IN",
+    te: "te-IN",
+    ta: "ta-IN"
+  };
+
+  const SpeechRecognitionAPI =
+    window.SpeechRecognition || window.webkitSpeechRecognition;
+
   let currentLang = "en";
+  let isSending = false;
+  let isListening = false;
+  let voiceEnabled = false;
+  let recognition = null;
+
   const messagesEl = document.getElementById("chat-messages");
   const inputEl = document.getElementById("chat-input");
   const bannerEl = document.getElementById("assistant-banner-text");
   const promptsEl = document.getElementById("prompt-chips");
+  const sendBtn = document.getElementById("chat-send");
+  const chatForm = document.getElementById("chat-form");
+
+  if (!messagesEl || !inputEl || !chatForm || !sendBtn) {
+    console.error("AgriSense assistant HTML elements are missing.");
+    return;
+  }
 
   function addMessage(role, text, meta = "") {
     const bubble = document.createElement("div");
     bubble.className = `chat-bubble ${role}`;
-    bubble.innerHTML = `<div>${escapeHtml(text)}</div>${
-      meta ? `<div class="chat-meta">${escapeHtml(meta)}</div>` : ""
-    }`;
+
+    const messageText = document.createElement("div");
+    messageText.textContent = String(text);
+    bubble.appendChild(messageText);
+
+    if (meta) {
+      const metadata = document.createElement("div");
+      metadata.className = "chat-meta";
+      metadata.textContent = meta;
+      bubble.appendChild(metadata);
+    }
+
     messagesEl.appendChild(bubble);
     messagesEl.scrollTop = messagesEl.scrollHeight;
   }
 
-  function renderLanguage(lang) {
-    currentLang = lang;
-    const pack = UI_STRINGS[lang] || UI_STRINGS.en;
-    inputEl.placeholder = pack.placeholder;
-    bannerEl.innerHTML = `<strong>${escapeHtml(pack.banner)}</strong>`;
+  // STOP SPEAKING
 
-    document.querySelectorAll("#lang-chips .chip").forEach((c) => {
-      c.classList.toggle("active", c.dataset.lang === lang);
-    });
-
-    promptsEl.innerHTML = pack.prompts
-      .map((p) => `<button type="button" class="chip prompt-chip">${escapeHtml(p)}</button>`)
-      .join("");
-
-    promptsEl.querySelectorAll(".prompt-chip").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        inputEl.value = btn.textContent;
-        sendMessage(btn.textContent);
-      });
-    });
-
-    messagesEl.innerHTML = "";
-    addMessage("bot", pack.welcome, `Local Guide · ${lang.toUpperCase()} · No AI API Connected`);
-  }
-
-  async function sendMessage(text) {
-    const clean = text.trim();
-    if (!clean) return;
-    addMessage("user", clean);
-    inputEl.value = "";
-
-    const sendBtn = document.getElementById("chat-send");
-    sendBtn.disabled = true;
-
-    const { ok, data } = await apiFetch("/api/assistant/reply", {
-      method: "POST",
-      body: JSON.stringify({ message: clean, language: currentLang }),
-    });
-
-    sendBtn.disabled = false;
-    if (ok && data.success) {
-      addMessage(
-        "bot",
-        data.reply,
-        "Local AgriSense Guide · External AI API not connected"
-      );
-    } else {
-      addMessage("bot", "Could not reach the local backend.", "Error");
+  function stopSpeaking() {
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
     }
   }
 
-  document.querySelectorAll("#lang-chips .chip").forEach((chip) => {
-    chip.addEventListener("click", () => renderLanguage(chip.dataset.lang));
+  // SLOW AND CLEAR VOICE OUTPUT
+
+  function speakText(text) {
+    if (!voiceEnabled || !("speechSynthesis" in window)) return;
+
+    stopSpeaking();
+
+    const utterance = new SpeechSynthesisUtterance(String(text));
+
+    utterance.lang = SPEECH_LANGUAGES[currentLang] || "en-IN";
+    utterance.rate = 0.75;
+    utterance.pitch = 1.0;
+    utterance.volume = 1.0;
+
+    const voices = window.speechSynthesis.getVoices();
+
+    const matchingVoice =
+      voices.find(voice =>
+        voice.lang.toLowerCase() === utterance.lang.toLowerCase()
+      ) ||
+      voices.find(voice =>
+        voice.lang.toLowerCase().startsWith(currentLang)
+      );
+
+    if (matchingVoice) {
+      utterance.voice = matchingVoice;
+    }
+
+    window.speechSynthesis.speak(utterance);
+  }
+
+  // VOICE RECOGNITION SETUP
+
+  function setupVoiceRecognition() {
+    if (!SpeechRecognitionAPI) return;
+
+    recognition = new SpeechRecognitionAPI();
+
+    recognition.lang = SPEECH_LANGUAGES[currentLang] || "en-IN";
+    recognition.continuous = false;
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+
+    recognition.onstart = () => {
+      isListening = true;
+      addMessage("bot", UI_STRINGS[currentLang].listening, "Voice input");
+    };
+
+    recognition.onresult = event => {
+      const transcript = event.results[0][0].transcript;
+
+      if (transcript && transcript.trim()) {
+        inputEl.value = transcript.trim();
+        sendMessage(transcript.trim());
+      }
+    };
+
+    recognition.onerror = event => {
+      console.error("Voice recognition error:", event.error);
+
+      if (event.error !== "no-speech" && event.error !== "aborted") {
+        addMessage(
+          "bot",
+          UI_STRINGS[currentLang].micError,
+          "Voice input"
+        );
+      }
+    };
+
+    recognition.onend = () => {
+      isListening = false;
+    };
+  }
+
+  // CREATE VOICE BUTTONS
+
+  const voiceControls = document.createElement("div");
+  voiceControls.id = "agrisense-voice-controls";
+  voiceControls.style.cssText =
+    "display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;align-items:center;";
+
+  const micBtn = document.createElement("button");
+  micBtn.type = "button";
+  micBtn.textContent = UI_STRINGS.en.mic;
+  micBtn.className = "chip";
+
+  const voiceBtn = document.createElement("button");
+  voiceBtn.type = "button";
+  voiceBtn.textContent = UI_STRINGS.en.voiceOff;
+  voiceBtn.className = "chip";
+
+  const stopBtn = document.createElement("button");
+  stopBtn.type = "button";
+  stopBtn.textContent = UI_STRINGS.en.stop;
+  stopBtn.className = "chip";
+
+  voiceControls.append(micBtn, voiceBtn, stopBtn);
+  chatForm.insertAdjacentElement("beforebegin", voiceControls);
+
+  // MICROPHONE BUTTON
+
+  micBtn.addEventListener("click", () => {
+    if (!SpeechRecognitionAPI) {
+      addMessage(
+        "bot",
+        UI_STRINGS[currentLang].notSupported,
+        "Voice input"
+      );
+      return;
+    }
+
+    if (isListening) {
+      recognition.stop();
+      return;
+    }
+
+    stopSpeaking();
+
+    if (!recognition) {
+      setupVoiceRecognition();
+    }
+
+    recognition.lang = SPEECH_LANGUAGES[currentLang] || "en-IN";
+
+    try {
+      recognition.start();
+    } catch (error) {
+      console.error(error);
+      addMessage("bot", UI_STRINGS[currentLang].micError, "Voice input");
+    }
   });
 
-  document.getElementById("chat-form").addEventListener("submit", (e) => {
-    e.preventDefault();
+  // VOICE ON/OFF BUTTON
+
+  voiceBtn.addEventListener("click", () => {
+    voiceEnabled = !voiceEnabled;
+
+    voiceBtn.textContent = voiceEnabled
+      ? UI_STRINGS[currentLang].voiceOn
+      : UI_STRINGS[currentLang].voiceOff;
+
+    if (!voiceEnabled) {
+      stopSpeaking();
+    }
+  });
+
+  // STOP BUTTON
+
+  stopBtn.addEventListener("click", () => {
+    stopSpeaking();
+
+    if (recognition && isListening) {
+      recognition.stop();
+    }
+  });
+
+  // LANGUAGE SELECTION
+
+  function renderLanguage(lang) {
+    currentLang = UI_STRINGS[lang] ? lang : "en";
+
+    const pack = UI_STRINGS[currentLang];
+
+    stopSpeaking();
+
+    if (recognition && isListening) {
+      recognition.stop();
+    }
+
+    inputEl.placeholder = pack.placeholder;
+
+    if (bannerEl) {
+      bannerEl.textContent = pack.banner;
+    }
+
+    document.querySelectorAll("#lang-chips .chip").forEach(chip => {
+      chip.classList.toggle(
+        "active",
+        chip.dataset.lang === currentLang
+      );
+    });
+
+    micBtn.textContent = pack.mic;
+    voiceBtn.textContent = voiceEnabled ? pack.voiceOn : pack.voiceOff;
+    stopBtn.textContent = pack.stop;
+
+    if (promptsEl) {
+      promptsEl.innerHTML = "";
+
+      const prompts = {
+        en: [
+          "How does crop recommendation work?",
+          "How does smart irrigation use ESP32?",
+          "Is price prediction active?",
+          "How do I sell crops on the marketplace?"
+        ],
+        kn: [
+          "ಬೆಳೆ ಶಿಫಾರಸು ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ?",
+          "ಸ್ಮಾರ್ಟ್ ನೀರಾವರಿ ESP32 ಮಾಹಿತಿ",
+          "ಬೆಲೆ ಮುನ್ಸೂಚನೆ ಲಭ್ಯವಿದೆಯೇ?",
+          "ಮಾರುಕಟ್ಟೆಯಲ್ಲಿ ಬೆಳೆ ಮಾರುವುದು ಹೇಗೆ?"
+        ],
+        hi: [
+          "फसल सिफ़ारिश कैसे काम करती है?",
+          "स्मार्ट सिंचाई ESP32 जानकारी",
+          "क्या फसल मूल्य पूर्वानुमान सक्रिय है?",
+          "बाज़ार में फसल कैसे बेचें?"
+        ],
+        te: [
+          "పంట సూచన ఎలా పనిచేస్తుంది?",
+          "స్మార్ట్ నీటిపారుదల ESP32 వివరాలు",
+          "ధర అంచనా అందుబాటులో ఉందా?",
+          "మార్కెట్‌లో పంటలు ఎలా అమ్మాలి?"
+        ],
+        ta: [
+          "பயிர் பரிந்துரை எப்படி செயல்படுகிறது?",
+          "ஸ்மார்ட் நீர்ப்பாசனம் ESP32 தகவல்",
+          "விலை கணிப்பு செயல்படுகிறதா?",
+          "சந்தையில் பயிர்களை எப்படி விற்பது?"
+        ]
+      };
+
+      prompts[currentLang].forEach(prompt => {
+        const button = document.createElement("button");
+
+        button.type = "button";
+        button.className = "chip prompt-chip";
+        button.textContent = prompt;
+
+        button.addEventListener("click", () => {
+          inputEl.value = prompt;
+          sendMessage(prompt);
+        });
+
+        promptsEl.appendChild(button);
+      });
+    }
+
+    messagesEl.innerHTML = "";
+
+    addMessage(
+      "bot",
+      pack.welcome,
+      `AgriSense · ${currentLang.toUpperCase()}`
+    );
+  }
+
+  // SEND MESSAGE TO GEMINI
+
+  async function sendMessage(text) {
+    const clean = String(text || "").trim();
+
+    if (!clean || isSending) return;
+
+    addMessage("user", clean);
+    inputEl.value = "";
+
+    isSending = true;
+    sendBtn.disabled = true;
+
+    try {
+      const { ok, data } = await apiFetch(
+        "/api/assistant/reply",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            message: clean,
+            language: currentLang
+          })
+        }
+      );
+
+      if (ok && data && data.success && data.reply) {
+
+        const footer = data.api_connected === true
+          ? `${data.provider || "Google Gemini"} AI · ${currentLang.toUpperCase()}`
+          : `Local AgriSense Guide · ${currentLang.toUpperCase()} · AI unavailable`;
+
+        addMessage("bot", data.reply, footer);
+
+        speakText(data.reply);
+
+      } else {
+        addMessage(
+          "bot",
+          data && data.reply
+            ? data.reply
+            : UI_STRINGS[currentLang].error,
+          "AgriSense"
+        );
+      }
+
+    } catch (error) {
+      console.error("AgriSense assistant error:", error);
+
+      addMessage(
+        "bot",
+        UI_STRINGS[currentLang].error,
+        "Error"
+      );
+
+    } finally {
+      isSending = false;
+      sendBtn.disabled = false;
+    }
+  }
+
+  // EVENT LISTENERS
+
+  document.querySelectorAll("#lang-chips .chip").forEach(chip => {
+    chip.addEventListener("click", () => {
+      renderLanguage(chip.dataset.lang);
+    });
+  });
+
+  chatForm.addEventListener("submit", event => {
+    event.preventDefault();
     sendMessage(inputEl.value);
   });
 
+  // LOAD AVAILABLE BROWSER VOICES
+
+  if ("speechSynthesis" in window) {
+    window.speechSynthesis.getVoices();
+
+    window.speechSynthesis.onvoiceschanged = () => {
+      window.speechSynthesis.getVoices();
+    };
+  }
+
+  // START ASSISTANT
+
   renderLanguage("en");
+
 });

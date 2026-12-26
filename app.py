@@ -1,3 +1,4 @@
+
 """
 AgriSense – AI-Based Smart Agriculture System (Flask Web Backend)
 -----------------------------------------------------------------
@@ -14,6 +15,8 @@ from flask import (
     request, session, url_for
 )
 
+from google import genai
+
 import database
 from crop_service import get_dataset_summary, recommend_crop
 from irrigation_service import (
@@ -28,7 +31,9 @@ app = Flask(__name__)
 
 secret_key = os.environ.get("AGRISENSE_SECRET_KEY")
 if not secret_key:
-    raise RuntimeError("Please set AGRISENSE_SECRET_KEY before starting AgriSense.")
+    raise RuntimeError(
+        "Please set AGRISENSE_SECRET_KEY before starting AgriSense."
+    )
 
 app.secret_key = secret_key
 database.init_db()
@@ -40,13 +45,16 @@ database.init_db()
 
 def get_current_user():
     user_id = session.get("user_id")
+
     if not user_id:
         return None
+
     return database.get_user_by_id(user_id)
 
 
 def login_required_api(view_func):
     """Require authentication for protected JSON API actions."""
+
     @wraps(view_func)
     def wrapped(*args, **kwargs):
         if not session.get("user_id"):
@@ -55,13 +63,16 @@ def login_required_api(view_func):
                 "error": "Please log in or register to perform this action.",
                 "requires_auth": True,
             }), 401
+
         return view_func(*args, **kwargs)
+
     return wrapped
 
 
 @app.context_processor
 def inject_global_context():
     user = get_current_user()
+
     return {
         "current_user": user,
         "is_guest": user is None,
@@ -74,6 +85,7 @@ def _parse_float(data, key, minimum=None, maximum=None, required=True):
     if raw is None or str(raw).strip() == "":
         if not required:
             return None, None
+
         return None, f"{key} is required."
 
     try:
@@ -110,6 +122,7 @@ def welcome():
 def continue_as_guest():
     session.pop("user_id", None)
     session["is_guest"] = True
+
     return redirect(url_for("dashboard"))
 
 
@@ -124,7 +137,11 @@ def auth_page():
     if not next_url.startswith("/"):
         next_url = url_for("dashboard")
 
-    return render_template("auth.html", mode=mode, next_url=next_url)
+    return render_template(
+        "auth.html",
+        mode=mode,
+        next_url=next_url,
+    )
 
 
 @app.route("/dashboard")
@@ -254,12 +271,18 @@ def api_register():
     )
 
     if error:
-        return jsonify({"success": False, "error": error}), 400
+        return jsonify({
+            "success": False,
+            "error": error,
+        }), 400
 
     session["user_id"] = user["id"]
     session["is_guest"] = False
 
-    return jsonify({"success": True, "user": user})
+    return jsonify({
+        "success": True,
+        "user": user,
+    })
 
 
 @app.route("/api/auth/login", methods=["POST"])
@@ -274,13 +297,16 @@ def api_login():
     if not user:
         return jsonify({
             "success": False,
-            "error": "Invalid email or password."
+            "error": "Invalid email or password.",
         }), 401
 
     session["user_id"] = user["id"]
     session["is_guest"] = False
 
-    return jsonify({"success": True, "user": user})
+    return jsonify({
+        "success": True,
+        "user": user,
+    })
 
 
 @app.route("/api/auth/logout", methods=["POST", "GET"])
@@ -311,7 +337,7 @@ def api_me():
 def api_dataset_summary():
     return jsonify({
         "success": True,
-        "data": get_dataset_summary()
+        "data": get_dataset_summary(),
     })
 
 
@@ -342,7 +368,7 @@ def api_predict_crop():
         if err:
             return jsonify({
                 "success": False,
-                "error": err
+                "error": err,
             }), 400
 
         values[key] = val
@@ -359,9 +385,14 @@ def api_predict_crop():
         )
 
     except Exception as exc:
+        app.logger.exception("Crop prediction failed.")
+
         return jsonify({
             "success": False,
-            "error": f"Prediction failed while running crop_model.pkl: {exc}",
+            "error": (
+                "Prediction failed while running crop_model.pkl: "
+                f"{exc}"
+            ),
         }), 500
 
     input_note = str(
@@ -380,7 +411,7 @@ def api_predict_crop():
 
     return jsonify({
         "success": True,
-        "result": result
+        "result": result,
     })
 
 
@@ -393,13 +424,17 @@ def api_price_options():
     try:
         return jsonify({
             "success": True,
-            "data": get_price_options()
+            "data": get_price_options(),
         })
+
     except Exception:
-        app.logger.exception("Could not load price estimation options.")
+        app.logger.exception(
+            "Could not load price estimation options."
+        )
+
         return jsonify({
             "success": False,
-            "error": "Could not load crop price options."
+            "error": "Could not load crop price options.",
         }), 500
 
 
@@ -413,7 +448,7 @@ def api_predict_price():
         if not str(data.get(field, "")).strip():
             return jsonify({
                 "success": False,
-                "error": f"Please provide {field}."
+                "error": f"Please provide {field}.",
             }), 400
 
     try:
@@ -426,9 +461,13 @@ def api_predict_price():
 
     except Exception:
         app.logger.exception("Price estimation failed.")
+
         return jsonify({
             "success": False,
-            "error": "Price estimation failed. Please check the server logs."
+            "error": (
+                "Price estimation failed. "
+                "Please check the server logs."
+            ),
         }), 500
 
     if not result.get("success"):
@@ -445,7 +484,7 @@ def api_predict_price():
 def api_irrigation_metadata():
     return jsonify({
         "success": True,
-        "data": get_irrigation_metadata()
+        "data": get_irrigation_metadata(),
     })
 
 
@@ -453,20 +492,25 @@ def api_irrigation_metadata():
 def api_irrigation_ports():
     return jsonify({
         "success": True,
-        "ports": list_serial_ports()
+        "ports": list_serial_ports(),
     })
 
 
-# Existing local ESP32 serial-reading endpoint.
-# This works only when Flask runs on the same computer as the ESP32.
 @app.route("/api/irrigation/read-esp32", methods=["POST"])
 def api_read_esp32():
     data = request.get_json(silent=True) or {}
 
     port = str(data.get("port", "COM5")).strip() or "COM5"
-    baudrate = int(data.get("baudrate", 115200))
-    timeout = min(max(int(data.get("timeout", 15)), 5), 35)
-    samples = min(max(int(data.get("samples", 5)), 1), 10)
+
+    try:
+        baudrate = int(data.get("baudrate", 115200))
+        timeout = min(max(int(data.get("timeout", 15)), 5), 35)
+        samples = min(max(int(data.get("samples", 5)), 1), 10)
+    except (ValueError, TypeError):
+        return jsonify({
+            "success": False,
+            "error": "Invalid ESP32 connection settings.",
+        }), 400
 
     reading = read_esp32_sensors(
         port=port,
@@ -482,7 +526,6 @@ def api_read_esp32():
     return jsonify(reading), 503
 
 
-# Receive real ESP32 readings from the laptop bridge.
 @app.route("/api/sensors/ingest", methods=["POST"])
 def api_sensor_ingest():
     expected_token = os.environ.get("ESP32_INGEST_TOKEN", "")
@@ -494,7 +537,7 @@ def api_sensor_ingest():
     ):
         return jsonify({
             "success": False,
-            "error": "Unauthorized sensor upload."
+            "error": "Unauthorized sensor upload.",
         }), 401
 
     data = request.get_json(silent=True)
@@ -502,39 +545,63 @@ def api_sensor_ingest():
     if not isinstance(data, dict):
         return jsonify({
             "success": False,
-            "error": "A JSON reading is required."
+            "error": "A JSON reading is required.",
         }), 400
 
     moisture, error = _parse_float(
-        data, "moisture", minimum=0, maximum=100
+        data,
+        "moisture",
+        minimum=0,
+        maximum=100,
     )
+
     if error:
-        return jsonify({"success": False, "error": error}), 400
+        return jsonify({
+            "success": False,
+            "error": error,
+        }), 400
 
     temperature, error = _parse_float(
-        data, "temperature", minimum=-10, maximum=60
+        data,
+        "temperature",
+        minimum=-10,
+        maximum=60,
     )
+
     if error:
-        return jsonify({"success": False, "error": error}), 400
+        return jsonify({
+            "success": False,
+            "error": error,
+        }), 400
 
     humidity, error = _parse_float(
-        data, "humidity", minimum=0, maximum=100
+        data,
+        "humidity",
+        minimum=0,
+        maximum=100,
     )
+
     if error:
-        return jsonify({"success": False, "error": error}), 400
+        return jsonify({
+            "success": False,
+            "error": error,
+        }), 400
 
     raw_value = data.get("raw_value")
 
     if raw_value not in (None, ""):
         try:
             raw_value = int(raw_value)
+
             if raw_value < 0 or raw_value > 65535:
                 raise ValueError
+
         except (ValueError, TypeError):
             return jsonify({
                 "success": False,
-                "error": "Invalid raw sensor value."
+                "error": "Invalid raw sensor value.",
             }), 400
+
     else:
         raw_value = None
 
@@ -551,12 +618,17 @@ def api_sensor_ingest():
 
     try:
         database.log_sensor_reading(reading)
+
     except Exception:
-        app.logger.exception("Failed to save incoming ESP32 reading.")
+        app.logger.exception(
+            "Failed to save incoming ESP32 reading."
+        )
 
         return jsonify({
             "success": False,
-            "error": "Could not save sensor reading to the database."
+            "error": (
+                "Could not save sensor reading to the database."
+            ),
         }), 500
 
     return jsonify({
@@ -577,11 +649,13 @@ def api_sensors_latest():
         })
 
     except Exception:
-        app.logger.exception("Could not retrieve latest sensor reading.")
+        app.logger.exception(
+            "Could not retrieve latest sensor reading."
+        )
 
         return jsonify({
             "success": False,
-            "error": "Could not retrieve the latest sensor reading."
+            "error": "Could not retrieve the latest sensor reading.",
         }), 500
 
 
@@ -594,16 +668,30 @@ def api_irrigation_analyze():
     growth_stage = data.get("growth_stage", "")
 
     moisture, err = _parse_float(
-        data, "moisture", minimum=0, maximum=100
+        data,
+        "moisture",
+        minimum=0,
+        maximum=100,
     )
+
     if err:
-        return jsonify({"success": False, "error": err}), 400
+        return jsonify({
+            "success": False,
+            "error": err,
+        }), 400
 
     rainfall, err = _parse_float(
-        data, "rainfall", minimum=0, maximum=1000
+        data,
+        "rainfall",
+        minimum=0,
+        maximum=1000,
     )
+
     if err:
-        return jsonify({"success": False, "error": err}), 400
+        return jsonify({
+            "success": False,
+            "error": err,
+        }), 400
 
     temperature, err = _parse_float(
         data,
@@ -612,8 +700,12 @@ def api_irrigation_analyze():
         maximum=60,
         required=False,
     )
+
     if err:
-        return jsonify({"success": False, "error": err}), 400
+        return jsonify({
+            "success": False,
+            "error": err,
+        }), 400
 
     humidity, err = _parse_float(
         data,
@@ -622,8 +714,12 @@ def api_irrigation_analyze():
         maximum=100,
         required=False,
     )
+
     if err:
-        return jsonify({"success": False, "error": err}), 400
+        return jsonify({
+            "success": False,
+            "error": err,
+        }), 400
 
     raw_val = data.get("raw_sensor_value")
 
@@ -653,13 +749,19 @@ def api_irrigation_analyze():
     )
 
     if error:
-        return jsonify({"success": False, "error": error}), 400
+        return jsonify({
+            "success": False,
+            "error": error,
+        }), 400
 
-    database.log_irrigation_check(session.get("user_id"), result)
+    database.log_irrigation_check(
+        session.get("user_id"),
+        result,
+    )
 
     return jsonify({
         "success": True,
-        "result": result
+        "result": result,
     })
 
 
@@ -684,7 +786,7 @@ def api_get_listings():
 
     return jsonify({
         "success": True,
-        "listings": listings
+        "listings": listings,
     })
 
 
@@ -695,27 +797,43 @@ def api_create_listing():
 
     crop_name = str(data.get("crop_name", "")).strip()
     location = str(data.get("location", "")).strip()
-    category = str(data.get("category", "Grains & Cereals")).strip()
+    category = str(
+        data.get("category", "Grains & Cereals")
+    ).strip()
     unit = str(data.get("unit", "quintal")).strip()
-    price_unit = str(data.get("price_unit", f"per {unit}")).strip()
+    price_unit = str(
+        data.get("price_unit", f"per {unit}")
+    ).strip()
 
     if not crop_name or not location:
         return jsonify({
             "success": False,
-            "error": "Crop name and location are required."
+            "error": "Crop name and location are required.",
         }), 400
 
     quantity, err = _parse_float(
-        data, "quantity", minimum=0.1
+        data,
+        "quantity",
+        minimum=0.1,
     )
+
     if err:
-        return jsonify({"success": False, "error": err}), 400
+        return jsonify({
+            "success": False,
+            "error": err,
+        }), 400
 
     expected_price, err = _parse_float(
-        data, "expected_price", minimum=1
+        data,
+        "expected_price",
+        minimum=1,
     )
+
     if err:
-        return jsonify({"success": False, "error": err}), 400
+        return jsonify({
+            "success": False,
+            "error": err,
+        }), 400
 
     listing_id = database.create_listing(
         user_id=session["user_id"],
@@ -727,20 +845,31 @@ def api_create_listing():
             "expected_price": expected_price,
             "price_unit": price_unit,
             "location": location,
-            "harvest_date": str(data.get("harvest_date", "")).strip(),
-            "quality_grade": str(data.get("quality_grade", "Standard")).strip(),
-            "description": str(data.get("description", "")).strip()[:600],
-            "contact_phone": str(data.get("contact_phone", "")).strip()[:30],
+            "harvest_date": str(
+                data.get("harvest_date", "")
+            ).strip(),
+            "quality_grade": str(
+                data.get("quality_grade", "Standard")
+            ).strip(),
+            "description": str(
+                data.get("description", "")
+            ).strip()[:600],
+            "contact_phone": str(
+                data.get("contact_phone", "")
+            ).strip()[:30],
         },
     )
 
     return jsonify({
         "success": True,
-        "id": listing_id
+        "id": listing_id,
     }), 201
 
 
-@app.route("/api/marketplace/listings/<int:listing_id>/status", methods=["PATCH"])
+@app.route(
+    "/api/marketplace/listings/<int:listing_id>/status",
+    methods=["PATCH"],
+)
 @login_required_api
 def api_update_listing_status(listing_id):
     data = request.get_json(silent=True) or {}
@@ -755,13 +884,16 @@ def api_update_listing_status(listing_id):
     if not changed:
         return jsonify({
             "success": False,
-            "error": "Listing not found or unauthorized."
+            "error": "Listing not found or unauthorized.",
         }), 404
 
     return jsonify({"success": True})
 
 
-@app.route("/api/marketplace/listings/<int:listing_id>", methods=["DELETE"])
+@app.route(
+    "/api/marketplace/listings/<int:listing_id>",
+    methods=["DELETE"],
+)
 @login_required_api
 def api_delete_listing(listing_id):
     deleted = database.delete_listing(
@@ -772,13 +904,16 @@ def api_delete_listing(listing_id):
     if not deleted:
         return jsonify({
             "success": False,
-            "error": "Listing not found or unauthorized."
+            "error": "Listing not found or unauthorized.",
         }), 404
 
     return jsonify({"success": True})
 
 
-@app.route("/api/marketplace/listings/<int:listing_id>/inquire", methods=["POST"])
+@app.route(
+    "/api/marketplace/listings/<int:listing_id>/inquire",
+    methods=["POST"],
+)
 @login_required_api
 def api_create_inquiry(listing_id):
     data = request.get_json(silent=True) or {}
@@ -788,7 +923,10 @@ def api_create_inquiry(listing_id):
     if len(message) < 5:
         return jsonify({
             "success": False,
-            "error": "Please enter a short message (at least 5 characters)."
+            "error": (
+                "Please enter a short message "
+                "(at least 5 characters)."
+            ),
         }), 400
 
     offered_price, err = _parse_float(
@@ -797,26 +935,32 @@ def api_create_inquiry(listing_id):
         minimum=1,
         required=False,
     )
+
     if err:
-        return jsonify({"success": False, "error": err}), 400
+        return jsonify({
+            "success": False,
+            "error": err,
+        }), 400
 
     inquiry_id, error = database.create_inquiry(
         listing_id=listing_id,
         buyer_id=session["user_id"],
         message=message,
         offered_price=offered_price,
-        buyer_phone=str(data.get("buyer_phone", "")).strip()[:30],
+        buyer_phone=str(
+            data.get("buyer_phone", "")
+        ).strip()[:30],
     )
 
     if error:
         return jsonify({
             "success": False,
-            "error": error
+            "error": error,
         }), 400
 
     return jsonify({
         "success": True,
-        "id": inquiry_id
+        "id": inquiry_id,
     }), 201
 
 
@@ -835,192 +979,437 @@ def api_get_inquiries():
 
 
 # ==========================================
-# MULTILINGUAL ASSISTANT
+# MULTILINGUAL AI FARMER ASSISTANT
 # ==========================================
 
 ASSISTANT_RESPONSES = {
     "en": {
-        "banner": "Preview mode — no external AI API is connected yet. Responses below come from local AgriSense project info only.",
+        "banner": (
+            "Gemini AI is temporarily unavailable. "
+            "Showing local AgriSense guidance."
+        ),
         "fallback": (
-            "I am currently running in offline preview mode without an external AI API connected. "
-            "I can point you to working AgriSense modules right now: AI Crop Recommendation "
-            "(22-crop Random Forest model), Smart Irrigation Advisory (ESP32 + DHT11 rules), "
-            "and the SQLite Farmer Marketplace. To answer open-ended agronomy questions, "
-            "connect an AI API such as Gemini in app.py."
+            "I can help with farming questions about crops, soil, irrigation, "
+            "fertilizers, pests, diseases and AgriSense features. Please try again."
         ),
         "crop": (
-            "Your local Random Forest model (predict_crop.py) is active! Open the AI Crop Recommendation "
-            "page and enter lab/manual N, P, K, soil pH, temperature, humidity, and rainfall to predict "
-            "among 22 crops (99.55% hold-out accuracy on Crop_recommendation.csv)."
+            "Open AI Crop Recommendation and enter your soil N, P, K, pH, "
+            "temperature, humidity and rainfall values to get a crop suggestion."
         ),
         "irrigation": (
-            "Smart Irrigation uses your exact irrigation.py advisory rules: <=30% moisture = Low "
-            "(recheck if rainfall >= 10 mm), 31–60% = Moderate, >60% = High. Live readings come only "
-            "from your ESP32 + DHT11 via serial (no fake readings). Automatic pump control is not yet implemented."
+            "AgriSense uses soil moisture readings and irrigation advisory rules. "
+            "Live readings must come from the ESP32 and DHT11 or be clearly "
+            "labelled manual inputs."
         ),
         "price": (
-            "AgriSense now has an experimental historical mandi-price estimation model for six evaluated "
-            "crops in Karnataka. It uses historical data from January 2024 to April 20, 2026. It does not "
-            "provide live mandi rates or future price forecasts, and estimates are not guaranteed selling prices."
+            "AgriSense provides experimental historical mandi-price estimates "
+            "for selected crops. These are not live prices or guaranteed selling prices."
         ),
         "market": (
-            "The Farmer Marketplace is fully connected to SQLite! Guests can browse available crops. "
-            "Log in or register to post crops for sale, manage listings, and contact sellers."
+            "Guests can browse available crops in the Farmer Marketplace. "
+            "Login is required to post a crop or contact a seller."
         ),
     },
+
     "kn": {
-        "banner": "ಪೂರ್ವವೀಕ್ಷಣೆ ಮೋಡ್ — ಯಾವುದೇ ಬಾಹ್ಯ AI API ಇನ್ನೂ ಸಂಪರ್ಕಗೊಂಡಿಲ್ಲ. ಕೆಳಗಿನ ಉತ್ತರಗಳು ಸ್ಥಳೀಯ AgriSense ಮಾಹಿತಿಯಿಂದ ಮಾತ್ರ ಬರುತ್ತವೆ.",
+        "banner": (
+            "Gemini AI ರೈತ ಸಹಾಯಕ ತಾತ್ಕಾಲಿಕವಾಗಿ ಲಭ್ಯವಿಲ್ಲ. "
+            "ಸ್ಥಳೀಯ AgriSense ಮಾಹಿತಿ ತೋರಿಸಲಾಗುತ್ತಿದೆ."
+        ),
         "fallback": (
-            "ನಾನು ಪ್ರಸ್ತುತ ಆಫ್‌ಲೈನ್ ಪೂರ್ವವೀಕ್ಷಣೆ ಮೋಡ್‌ನಲ್ಲಿ ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತಿದ್ದೇನೆ (ಬಾಹ್ಯ AI API ಸಂಪರ್ಕವಾಗಿಲ್ಲ). "
-            "ನೀವು ಈಗ AI ಬೆಳೆ ಶಿಫಾರಸು, ಸ್ಮಾರ್ಟ್ ನೀರಾವರಿ ಸಲಹೆ (ESP32 + DHT11), ಮತ್ತು ರೈತರ ಮಾರುಕಟ್ಟೆಯನ್ನು "
-            "ಬಳಸಬಹುದು. ಮುಕ್ತ ಕೃಷಿ ಪ್ರಶ್ನೆಗಳಿಗೆ app.py ನಲ್ಲಿ AI API ಸಂಪರ್ಕಿಸಿ."
+            "ಬೆಳೆ, ಮಣ್ಣು, ನೀರಾವರಿ, ಗೊಬ್ಬರ, ಕೀಟ ಮತ್ತು ರೋಗಗಳ ಬಗ್ಗೆ "
+            "ನಿಮ್ಮ ಪ್ರಶ್ನೆಯನ್ನು ಕೇಳಿ."
         ),
         "crop": (
-            "ನಿಮ್ಮ Random Forest ಬೆಳೆ ಮಾದರಿ (predict_crop.py) ಸಕ್ರಿಯವಾಗಿದೆ! AI ಬೆಳೆ ಶಿಫಾರಸು ಪುಟದಲ್ಲಿ "
-            "N, P, K, ಮಣ್ಣಿನ pH, ತಾಪಮಾನ, ಆರ್ದ್ರತೆ ಮತ್ತು ಮಳೆ ಪ್ರಮಾಣವನ್ನು ನಮೂದಿಸಿ 22 ಬೆಳೆಗಳಲ್ಲಿ ಶಿಫಾರಸು ಪಡೆಯಿರಿ."
+            "AI ಬೆಳೆ ಶಿಫಾರಸು ಪುಟದಲ್ಲಿ N, P, K, pH, ತಾಪಮಾನ, "
+            "ತೇವಾಂಶ ಮತ್ತು ಮಳೆಯ ಮಾಹಿತಿಯನ್ನು ನಮೂದಿಸಿ."
         ),
         "irrigation": (
-            "ಸ್ಮಾರ್ಟ್ ನೀರಾವರಿ irrigation.py ನಿಯಮಗಳನ್ನು ಬಳಸುತ್ತದೆ: ತೇವಾಂಶ <=30% ಕಡಿಮೆ, 31–60% ಮಧ್ಯಮ, >60% ಹೆಚ್ಚು. "
-            "ESP32 + DHT11 ಮೂಲಕ ನೈಜ ಓದುವಿಕೆಗಳನ್ನು ಮಾತ್ರ ತೋರಿಸಲಾಗುತ್ತದೆ. ಸ್ವಯಂಚಾಲಿತ ಪಂಪ್ ನಿಯಂತ್ರಣ ಇನ್ನೂ ಜಾರಿಯಲ್ಲಿಲ್ಲ."
+            "AgriSense ಮಣ್ಣಿನ ತೇವಾಂಶ ಮತ್ತು ನೀರಾವರಿ ನಿಯಮಗಳನ್ನು ಬಳಸುತ್ತದೆ. "
+            "ನೈಜ ಓದುವಿಕೆಗಳನ್ನು ESP32 ಮತ್ತು DHT11 ನಿಂದ ಪಡೆಯಲಾಗುತ್ತದೆ."
         ),
         "price": (
-            "AgriSense ನಲ್ಲಿ ಈಗ ಕರ್ನಾಟಕದ ಆರು ಆಯ್ದ ಬೆಳೆಗಳಿಗೆ ಐತಿಹಾಸಿಕ ಮಂಡಿ ಬೆಲೆ ಅಂದಾಜು ಮಾದರಿ ಇದೆ. "
-            "ಇದು ಜನವರಿ 2024 ರಿಂದ ಏಪ್ರಿಲ್ 20, 2026 ರವರೆಗಿನ ಡೇಟಾವನ್ನು ಬಳಸುತ್ತದೆ. ಇದು ನೇರ ಮಾರುಕಟ್ಟೆ ಬೆಲೆ "
-            "ಅಥವಾ ಭವಿಷ್ಯದ ಬೆಲೆ ಮುನ್ಸೂಚನೆ ಅಲ್ಲ; ಅಂದಾಜು ಖಚಿತ ಮಾರಾಟ ಬೆಲೆಯಲ್ಲ."
+            "AgriSense ಆಯ್ದ ಬೆಳೆಗಳಿಗೆ ಐತಿಹಾಸಿಕ ಮಂಡಿ ಬೆಲೆ ಅಂದಾಜು ನೀಡುತ್ತದೆ. "
+            "ಇದು ನೇರ ಮಾರುಕಟ್ಟೆ ಬೆಲೆ ಅಲ್ಲ."
         ),
         "market": (
-            "ರೈತರ ಮಾರುಕಟ್ಟೆ SQLite ಗೆ ಸಂಪರ್ಕಗೊಂಡಿದೆ! ಅತಿಥಿಗಳು ಬೆಳೆಗಳನ್ನು ವೀಕ್ಷಿಸಬಹುದು. ಬೆಳೆ ಮಾರಾಟಕ್ಕೆ ಪೋಸ್ಟ್ ಮಾಡಲು "
-            "ಮತ್ತು ಮಾರಾಟಗಾರರನ್ನು ಸಂಪರ್ಕಿಸಲು ದಯವಿಟ್ಟು ಲಾಗಿನ್ ಮಾಡಿ."
+            "ಅತಿಥಿಗಳು ಮಾರುಕಟ್ಟೆಯಲ್ಲಿನ ಬೆಳೆಗಳನ್ನು ವೀಕ್ಷಿಸಬಹುದು. "
+            "ಬೆಳೆ ಪೋಸ್ಟ್ ಮಾಡಲು ಅಥವಾ ಮಾರಾಟಗಾರರನ್ನು ಸಂಪರ್ಕಿಸಲು ಲಾಗಿನ್ ಅಗತ್ಯವಿದೆ."
         ),
     },
+
     "hi": {
-        "banner": "प्रीव्यू मोड — अभी कोई बाहरी AI API जुड़ा नहीं है। नीचे दिए गए उत्तर केवल स्थानीय AgriSense जानकारी पर आधारित हैं।",
+        "banner": (
+            "Gemini AI किसान सहायक अस्थायी रूप से उपलब्ध नहीं है। "
+            "स्थानीय AgriSense जानकारी दिखाई जा रही है।"
+        ),
         "fallback": (
-            "मैं अभी ऑफ़लाइन प्रीव्यू मोड में हूँ (कोई बाहरी AI API कनेक्ट नहीं है)। आप AI फसल सिफ़ारिश, "
-            "स्मार्ट सिंचाई सलाह (ESP32 + DHT11), और किसान बाज़ार का उपयोग कर सकते हैं। खुले कृषि प्रश्नों "
-            "के लिए app.py में AI API जोड़ें।"
+            "फसल, मिट्टी, सिंचाई, खाद, कीट और रोगों के बारे में अपना सवाल पूछें।"
         ),
         "crop": (
-            "आपका Random Forest मॉडल (predict_crop.py) सक्रिय है! AI फसल सिफ़ारिश पेज पर N, P, K, "
-            "मिट्टी का pH, तापमान, नमी और वर्षा दर्ज करके 22 फसलों में से उपयुक्त फसल जानें।"
+            "AI फसल सिफारिश पेज पर N, P, K, pH, तापमान, "
+            "नमी और वर्षा की जानकारी दर्ज करें।"
         ),
         "irrigation": (
-            "स्मार्ट सिंचाई irrigation.py के नियमों पर काम करती है: <=30% नमी = कम, 31–60% = मध्यम, >60% = अधिक। "
-            "केवल असली ESP32 + DHT11 रीडिंग दिखाई जाती हैं। स्वचालित पंप नियंत्रण अभी लागू नहीं है।"
+            "AgriSense मिट्टी की नमी और सिंचाई नियमों का उपयोग करता है। "
+            "वास्तविक रीडिंग ESP32 और DHT11 से मिलती हैं।"
         ),
         "price": (
-            "AgriSense में अब कर्नाटक की छह चुनी हुई फसलों के लिए ऐतिहासिक मंडी मूल्य अनुमान मॉडल उपलब्ध है। "
-            "यह जनवरी 2024 से 20 अप्रैल 2026 तक के डेटा पर आधारित है। यह लाइव मंडी भाव या भविष्य का "
-            "मूल्य पूर्वानुमान नहीं है; अनुमान निश्चित बिक्री मूल्य नहीं है।"
+            "AgriSense चुनी हुई फसलों के ऐतिहासिक मंडी भाव का अनुमान देता है। "
+            "यह लाइव बाजार भाव नहीं है।"
         ),
         "market": (
-            "किसान बाज़ार SQLite डेटाबेस से जुड़ा है! गेस्ट उपलब्ध फसलें देख सकते हैं। फसल बेचने या विक्रेता "
-            "से संपर्क करने के लिए लॉगिन करें।"
+            "मेहमान उपलब्ध फसलें देख सकते हैं। फसल पोस्ट करने या विक्रेता से "
+            "संपर्क करने के लिए लॉगिन आवश्यक है।"
         ),
     },
+
     "te": {
-        "banner": "ప్రివ్యూ మోడ్ — ప్రస్తుతం బాహ్య AI API కనెక్ట్ చేయబడలేదు. క్రింది సమాధానాలు స్థానిక AgriSense సమాచారం మాత్రమే.",
+        "banner": (
+            "Gemini AI రైతు సహాయకుడు తాత్కాలికంగా అందుబాటులో లేదు. "
+            "స్థానిక AgriSense సమాచారం చూపబడుతోంది."
+        ),
         "fallback": (
-            "నేను ప్రస్తుతం ఆఫ్‌లైన్ ప్రివ్యూ మోడ్‌లో ఉన్నాను (బాహ్య AI API లేదు). మీరు AI పంట సూచన, "
-            "స్మార్ట్ నీటిపారుదల సలహా (ESP32 + DHT11), మరియు రైతు మార్కెట్‌ను ఉపయోగించవచ్చు. "
-            "పూర్తి AI సమాధానాల కోసం app.py లో AI API కనెక్ట్ చేయండి."
+            "పంటలు, నేల, నీటిపారుదల, ఎరువులు, పురుగులు మరియు "
+            "వ్యాధుల గురించి ప్రశ్న అడగండి."
         ),
         "crop": (
-            "మీ Random Forest మోడల్ (predict_crop.py) సిద్ధంగా ఉంది! AI పంట సూచన పేజీలో N, P, K, pH, "
-            "ఉష్ణోగ్రత, తేమ మరియు వర్షపాతం విలువలను నమోదు చేసి 22 పంటల్లో సూచన పొందండి."
+            "AI పంట సూచన పేజీలో N, P, K, pH, ఉష్ణోగ్రత, "
+            "తేమ మరియు వర్షపాతం వివరాలను నమోదు చేయండి."
         ),
         "irrigation": (
-            "స్మార్ట్ నీటిపారుదల irrigation.py నియమాలను ఉపయోగిస్తుంది: <=30% తక్కువ, 31–60% మధ్యస్థం, >60% ఎక్కువ. "
-            "ఆటోమేటిక్ పంప్ నియంత్రణ ఇంకా అమలు కాలేదు."
+            "AgriSense నేల తేమ మరియు నీటిపారుదల నియమాలను ఉపయోగిస్తుంది. "
+            "నిజమైన రీడింగ్‌లు ESP32 మరియు DHT11 నుండి వస్తాయి."
         ),
         "price": (
-            "AgriSense లో ఇప్పుడు కర్ణాటకలోని ఆరు ఎంపిక చేసిన పంటలకు చారిత్రక మార్కెట్ ధర అంచనా మోడల్ ఉంది. "
-            "ఇది జనవరి 2024 నుండి ఏప్రిల్ 20, 2026 వరకు ఉన్న డేటాను ఉపయోగిస్తుంది. ఇది ప్రత్యక్ష మార్కెట్ ధర "
-            "లేదా భవిష్యత్ ధర అంచనా కాదు; ఈ అంచనా ఖచ్చితమైన అమ్మకపు ధర కాదు."
+            "AgriSense ఎంపిక చేసిన పంటలకు చారిత్రక మార్కెట్ ధర అంచనాలను అందిస్తుంది. "
+            "ఇవి ప్రత్యక్ష మార్కెట్ ధరలు కావు."
         ),
         "market": (
-            "రైతు మార్కెట్ SQLite డేటాబేస్‌తో పనిచేస్తుంది! పంటలు పోస్ట్ చేయడానికి మరియు విక్రేతలను "
-            "సంప్రదించడానికి దయచేసి లాగిన్ చేయండి."
+            "అతిథులు అందుబాటులో ఉన్న పంటలను చూడవచ్చు. పంటను పోస్ట్ చేయడానికి "
+            "లేదా విక్రేతను సంప్రదించడానికి లాగిన్ అవసరం."
         ),
     },
+
     "ta": {
-        "banner": "முன்னோட்ட நிலை — வெளிப்புற AI API இன்னும் இணைக்கப்படவில்லை. கீழே உள்ள பதில்கள் உள்ளூர் AgriSense தகவல் மட்டுமே.",
+        "banner": (
+            "Gemini AI விவசாயி உதவியாளர் தற்காலிகமாக கிடைக்கவில்லை. "
+            "உள்ளூர் AgriSense தகவல் காட்டப்படுகிறது."
+        ),
         "fallback": (
-            "நான் தற்போது ஆஃப்லைன் முன்னோட்ட நிலையில் உள்ளேன் (AI API இணைக்கப்படவில்லை). AI பயிர் பரிந்துரை, "
-            "ஸ்மார்ட் நீர்ப்பாசன ஆலோசனை (ESP32 + DHT11), மற்றும் விவசாயிகள் சந்தையை நீங்கள் பயன்படுத்தலாம். "
-            "திறந்த கேள்விகளுக்கு app.py இல் AI API இணைக்கவும்."
+            "பயிர்கள், மண், நீர்ப்பாசனம், உரங்கள், பூச்சிகள் "
+            "மற்றும் நோய்கள் பற்றி கேளுங்கள்."
         ),
         "crop": (
-            "உங்கள் Random Forest மாதிரி (predict_crop.py) செயல்படுகிறது! AI பயிர் பரிந்துரை பக்கத்தில் "
-            "N, P, K, மண் pH, வெப்பநிலை, ஈரப்பதம், மழை ஆகியவற்றை உள்ளிட்டு 22 பயிர்களில் பரிந்துரை பெறுங்கள்."
+            "AI பயிர் பரிந்துரை பக்கத்தில் N, P, K, pH, வெப்பநிலை, "
+            "ஈரப்பதம் மற்றும் மழை விவரங்களை உள்ளிடவும்."
         ),
         "irrigation": (
-            "ஸ்மார்ட் நீர்ப்பாசனம் irrigation.py விதிகளைப் பயன்படுத்துகிறது: <=30% குறைவு, 31–60% மிதமானது, >60% அதிகம். "
-            "தானியங்கி பம்ப் கட்டுப்பாடு இன்னும் செயல்படுத்தப்படவில்லை."
+            "AgriSense மண் ஈரப்பதம் மற்றும் நீர்ப்பாசன விதிகளைப் பயன்படுத்துகிறது. "
+            "உண்மையான அளவீடுகள் ESP32 மற்றும் DHT11 மூலம் பெறப்படுகின்றன."
         ),
         "price": (
-            "AgriSense இப்போது கர்நாடகாவின் தேர்ந்தெடுக்கப்பட்ட ஆறு பயிர்களுக்கு வரலாற்று சந்தை விலை மதிப்பீட்டு "
-            "மாதிரியைக் கொண்டுள்ளது. இது ஜனவரி 2024 முதல் ஏப்ரல் 20, 2026 வரையிலான தரவைப் பயன்படுத்துகிறது. "
-            "இது நேரடி சந்தை விலையோ எதிர்கால விலை கணிப்போ அல்ல; மதிப்பீடு உறுதியான விற்பனை விலை அல்ல."
+            "AgriSense தேர்ந்தெடுக்கப்பட்ட பயிர்களுக்கு வரலாற்று சந்தை "
+            "விலை மதிப்பீடுகளை வழங்குகிறது. இவை நேரடி சந்தை விலைகள் அல்ல."
         ),
         "market": (
-            "விவசாயிகள் சந்தை SQLite உடன் இணைந்துள்ளது! பயிர்களைப் பதிவிட மற்றும் விற்பனையாளர்களைத் "
-            "தொடர்புகொள்ள உள்நுழையவும்."
+            "விருந்தினர்கள் கிடைக்கும் பயிர்களைப் பார்க்கலாம். பயிரைப் பதிவு செய்ய "
+            "அல்லது விற்பனையாளரைத் தொடர்புகொள்ள உள்நுழைய வேண்டும்."
         ),
     },
 }
 
 
+ASSISTANT_LANGUAGE_NAMES = {
+    "en": "English",
+    "kn": "Kannada",
+    "hi": "Hindi",
+    "te": "Telugu",
+    "ta": "Tamil",
+}
+
+
+def detect_assistant_topic(message):
+    """Identify the broad topic for response metadata."""
+
+    text = message.lower()
+
+    if any(word in text for word in (
+        "crop", "seed", "variety", "recommend",
+        "ಬೆಳೆ", "फसल", "పంట", "பயிர்"
+    )):
+        return "crop"
+
+    if any(word in text for word in (
+        "water", "irrigation", "moisture", "esp32", "dht",
+        "pump", "ನೀರಾ", "ತೇವ", "सिंचाई", "నీటి", "நீர்"
+    )):
+        return "irrigation"
+
+    if any(word in text for word in (
+        "price", "mandi", "market rate", "ಬೆಲೆ",
+        "कीमत", "भाव", "ధర", "விலை"
+    )):
+        return "price"
+
+    if any(word in text for word in (
+        "sell", "buy", "listing", "marketplace", "ಮಾರುಕಟ್ಟೆ",
+        "बाज़ार", "మార్కెట్", "சந்தை"
+    )):
+        return "marketplace"
+
+    return "general"
+
+
+# ==========================================
+# GEMINI AI WITH AUTOMATIC MODEL FALLBACK
+# ==========================================
+
+def generate_gemini_reply(message, language):
+    """Generate farmer-friendly multilingual advice using Google Gemini."""
+
+    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+
+    if not api_key:
+        app.logger.warning("GEMINI_API_KEY is missing.")
+        return None
+
+    language_rules = {
+        "en": """
+Write entirely in natural English.
+Use simple English that Indian farmers can understand.
+""",
+        "kn": """
+STRICT KANNADA LANGUAGE REQUIREMENT:
+
+Write the complete answer in natural, grammatically correct Kannada.
+
+1. Use ಕನ್ನಡ ಲಿಪಿ (Kannada script) for Kannada sentences.
+2. NEVER use Devanagari script or Hindi words.
+3. Do not mix Hindi and Kannada.
+4. Do not write Kannada sentences using English letters.
+5. Use simple Kannada that ordinary Karnataka farmers understand.
+6. Use familiar agricultural terms:
+   ನೆಲಗಡಲೆ, ಶೇಂಗಾ, ಮಣ್ಣು, ತೇವಾಂಶ, ನೀರಾವರಿ,
+   ಗೊಬ್ಬರ, ಕೀಟಬಾಧೆ, ರೋಗ, ಹೂವು, ಕಾಯಿ.
+7. Keep technical abbreviations such as ESP32, NPK and pH
+   in their original form when necessary.
+8. English technical terms may be explained in Kannada.
+9. Start and finish the answer in Kannada.
+10. Do not use Hindi greetings such as नमस्कार.
+""",
+        "hi": """
+Write entirely in natural Hindi using Devanagari script.
+Do not mix Kannada, Telugu or Tamil.
+Use simple language suitable for Indian farmers.
+""",
+        "te": """
+Write entirely in natural Telugu using Telugu script.
+Do not mix Kannada, Hindi or Tamil.
+Use simple language suitable for Andhra Pradesh and Telangana farmers.
+""",
+        "ta": """
+Write entirely in natural Tamil using Tamil script.
+Do not mix Kannada, Hindi or Telugu.
+Use simple language suitable for Tamil-speaking farmers.
+""",
+    }
+
+    language_name = ASSISTANT_LANGUAGE_NAMES.get(language, "English")
+    selected_rules = language_rules.get(language, language_rules["en"])
+
+    primary_model = os.environ.get(
+        "GEMINI_MODEL",
+        "gemini-3.5-flash-lite",
+    ).strip() or "gemini-3.5-flash-lite"
+
+    model_candidates = list(dict.fromkeys([
+        primary_model,
+        "gemini-3.5-flash-lite",
+    ]))
+
+    system_context = f"""
+You are AgriSense AI Farmer Assistant.
+
+You help Indian farmers with practical agricultural guidance.
+
+MANDATORY RESPONSE LANGUAGE:
+{selected_rules}
+
+The selected response language is {language_name}.
+Follow the language requirement even if the farmer uses another language.
+
+AGRISENSE PROJECT FACTS:
+
+1. Crop recommendation uses a Random Forest model.
+   Inputs include N, P, K, temperature, humidity, pH and rainfall.
+
+2. AgriSense does NOT have a physical NPK sensor.
+   Exact NPK values come from agriculture department laboratory
+   soil-test reports when available.
+   Never describe laboratory readings as ESP32 sensor readings.
+
+3. Soil moisture can be measured using the ESP32 soil moisture sensor.
+
+4. Temperature and humidity can be measured using the DHT11 sensor.
+
+5. Never invent sensor readings or laboratory results.
+
+6. Irrigation advice is advisory.
+   Automatic water-pump control is not implemented.
+
+7. Crop price estimation uses historical Karnataka mandi data
+   from January 2024 through April 20, 2026.
+   It is not a live mandi price service or guaranteed future forecast.
+
+8. Guests can browse marketplace listings.
+   Login is required to post crops or contact sellers.
+
+AGRICULTURAL ANSWER RULES:
+
+- Give practical steps in a clear order.
+- Ask for crop name, location, soil type and growth stage
+  when additional information is needed.
+- Do not invent fertilizer quantities or pesticide doses.
+- Recommend soil testing before specific nutrient recommendations.
+- Explain that pest identification should happen before spraying.
+- Never recommend unsafe chemical mixing.
+- Follow registered product labels and local agricultural advice.
+- For serious crop problems, recommend consulting a qualified
+  agricultural officer or agronomist.
+- Clearly state uncertainty when the cause is not known.
+- Keep answers concise but useful.
+- Do not pretend to have inspected the farmer's field.
+
+FORMAT:
+Use short paragraphs and numbered steps where useful.
+Avoid unnecessary English headings when the selected language
+is Kannada, Hindi, Telugu or Tamil.
+"""
+
+    prompt = f"""
+{system_context}
+
+FARMER'S QUESTION:
+{message}
+
+IMPORTANT FINAL INSTRUCTION:
+Answer the farmer directly in {language_name}.
+Follow the selected language's script and grammar throughout.
+Do not begin with a greeting in another language.
+"""
+
+    try:
+        client = genai.Client(api_key=api_key)
+    except Exception:
+        app.logger.exception("Could not initialize Gemini client.")
+        return None
+
+    for model_name in model_candidates:
+        try:
+            app.logger.info("Trying Gemini model: %s", model_name)
+
+            response = client.models.generate_content(
+                model=model_name,
+                contents=prompt,
+                config={
+                    "temperature": 0.2,
+                },
+            )
+
+            reply = getattr(response, "text", None)
+
+            if reply and reply.strip():
+                app.logger.info(
+                    "Gemini generated a %s response using %s.",
+                    language_name,
+                    model_name,
+                )
+                return reply.strip()
+
+            app.logger.warning(
+                "Gemini returned an empty response: %s",
+                model_name,
+            )
+
+        except Exception:
+            app.logger.exception(
+                "Gemini model failed: %s",
+                model_name,
+            )
+
+    app.logger.error("All Gemini model attempts failed.")
+    return None
+
+
+    
+# ==========================================
+# AI FARMER ASSISTANT API
+# ==========================================
+
 @app.route("/api/assistant/reply", methods=["POST"])
 def api_assistant_reply():
     data = request.get_json(silent=True) or {}
 
-    message = str(data.get("message", "")).strip().lower()
+    message = str(data.get("message", "")).strip()
     lang = str(data.get("language", "en")).strip().lower()
 
     if lang not in ASSISTANT_RESPONSES:
         lang = "en"
 
+    if not message:
+        return jsonify({
+            "success": False,
+            "error": "Please enter a farming question.",
+        }), 400
+
+    if len(message) > 2000:
+        return jsonify({
+            "success": False,
+            "error": (
+                "Please keep your question below 2000 characters."
+            ),
+        }), 400
+
     pack = ASSISTANT_RESPONSES[lang]
+    topic = detect_assistant_topic(message)
 
-    if any(k in message for k in (
-        "crop", "recommend", "npk", "soil", "ph",
-        "ಬೆಳೆ", "फसल", "పంట", "பயிர்"
-    )):
-        reply = pack["crop"]
-        topic = "crop"
+    reply = generate_gemini_reply(message, lang)
 
-    elif any(k in message for k in (
-        "water", "irrigat", "moisture", "esp32", "dht", "pump",
-        "ನೀರಾ", "ತೇವ", "सिंचाई", "నీటి", "நீர்"
-    )):
-        reply = pack["irrigation"]
-        topic = "irrigation"
+    if reply:
+        return jsonify({
+            "success": True,
+            "api_connected": True,
+            "provider": "Google Gemini",
+            "language": lang,
+            "topic": topic,
+            "reply": reply,
+            "notice": "Powered by Google Gemini AI.",
+        })
 
-    elif any(k in message for k in (
-        "price", "market rate", "mandi", "ಬೆಲೆ",
-        "कीमत", "भाव", "ధర", "விலை"
-    )):
-        reply = pack["price"]
-        topic = "price"
+    # Local fallback if Gemini is unavailable.
+    if topic == "crop":
+        fallback_reply = pack["crop"]
 
-    elif any(k in message for k in (
-        "sell", "buy", "listing", "marketplace", "ಮಾರುಕಟ್ಟೆ",
-        "बाज़ार", "మార్కెట్", "சந்தை"
-    )):
-        reply = pack["market"]
-        topic = "marketplace"
+    elif topic == "irrigation":
+        fallback_reply = pack["irrigation"]
+
+    elif topic == "price":
+        fallback_reply = pack["price"]
+
+    elif topic == "marketplace":
+        fallback_reply = pack["market"]
 
     else:
-        reply = pack["fallback"]
-        topic = "general"
+        fallback_reply = pack["fallback"]
 
     return jsonify({
         "success": True,
         "api_connected": False,
+        "provider": "Local AgriSense fallback",
         "language": lang,
         "topic": topic,
-        "reply": reply,
+        "reply": fallback_reply,
         "notice": pack["banner"],
     })
 
