@@ -1,11 +1,8 @@
-
 """
 AgriSense – AI-Based Smart Agriculture System (Flask Web Backend)
 -----------------------------------------------------------------
 Run with:
     python app.py
-
-Then open http://127.0.0.1:5000 in your browser.
 """
 
 import os
@@ -13,13 +10,8 @@ import hmac
 from functools import wraps
 
 from flask import (
-    Flask,
-    jsonify,
-    redirect,
-    render_template,
-    request,
-    session,
-    url_for,
+    Flask, jsonify, redirect, render_template,
+    request, session, url_for
 )
 
 import database
@@ -30,6 +22,7 @@ from irrigation_service import (
     list_serial_ports,
     read_esp32_sensors,
 )
+from price_service import get_price_options, predict_price
 
 app = Flask(__name__)
 
@@ -77,6 +70,7 @@ def inject_global_context():
 
 def _parse_float(data, key, minimum=None, maximum=None, required=True):
     raw = data.get(key)
+
     if raw is None or str(raw).strip() == "":
         if not required:
             return None, None
@@ -391,6 +385,59 @@ def api_predict_crop():
 
 
 # ==========================================
+# CROP PRICE ESTIMATION API
+# ==========================================
+
+@app.route("/api/price-options")
+def api_price_options():
+    try:
+        return jsonify({
+            "success": True,
+            "data": get_price_options()
+        })
+    except Exception:
+        app.logger.exception("Could not load price estimation options.")
+        return jsonify({
+            "success": False,
+            "error": "Could not load crop price options."
+        }), 500
+
+
+@app.route("/api/predict-price", methods=["POST"])
+def api_predict_price():
+    data = request.get_json(silent=True) or {}
+
+    required_fields = ("crop", "state", "market", "date")
+
+    for field in required_fields:
+        if not str(data.get(field, "")).strip():
+            return jsonify({
+                "success": False,
+                "error": f"Please provide {field}."
+            }), 400
+
+    try:
+        result = predict_price(
+            crop=data["crop"],
+            state=data["state"],
+            market=data["market"],
+            requested_date=data["date"],
+        )
+
+    except Exception:
+        app.logger.exception("Price estimation failed.")
+        return jsonify({
+            "success": False,
+            "error": "Price estimation failed. Please check the server logs."
+        }), 500
+
+    if not result.get("success"):
+        return jsonify(result), 400
+
+    return jsonify(result)
+
+
+# ==========================================
 # SMART IRRIGATION & ESP32 API
 # ==========================================
 
@@ -435,7 +482,7 @@ def api_read_esp32():
     return jsonify(reading), 503
 
 
-# NEW: Receive real ESP32 readings from the laptop bridge.
+# Receive real ESP32 readings from the laptop bridge.
 @app.route("/api/sensors/ingest", methods=["POST"])
 def api_sensor_ingest():
     expected_token = os.environ.get("ESP32_INGEST_TOKEN", "")
@@ -519,7 +566,6 @@ def api_sensor_ingest():
     }), 201
 
 
-# NEW: Retrieve the most recently saved sensor reading.
 @app.route("/api/sensors/latest")
 def api_sensors_latest():
     try:
@@ -813,8 +859,9 @@ ASSISTANT_RESPONSES = {
             "from your ESP32 + DHT11 via serial (no fake readings). Automatic pump control is not yet implemented."
         ),
         "price": (
-            "Crop Price Prediction currently shows an integration-ready interface only. No market price "
-            "dataset or trained price model is connected yet, so no price forecasts are generated."
+            "AgriSense now has an experimental historical mandi-price estimation model for six evaluated "
+            "crops in Karnataka. It uses historical data from January 2024 to April 20, 2026. It does not "
+            "provide live mandi rates or future price forecasts, and estimates are not guaranteed selling prices."
         ),
         "market": (
             "The Farmer Marketplace is fully connected to SQLite! Guests can browse available crops. "
@@ -837,8 +884,9 @@ ASSISTANT_RESPONSES = {
             "ESP32 + DHT11 ಮೂಲಕ ನೈಜ ಓದುವಿಕೆಗಳನ್ನು ಮಾತ್ರ ತೋರಿಸಲಾಗುತ್ತದೆ. ಸ್ವಯಂಚಾಲಿತ ಪಂಪ್ ನಿಯಂತ್ರಣ ಇನ್ನೂ ಜಾರಿಯಲ್ಲಿಲ್ಲ."
         ),
         "price": (
-            "ಬೆಳೆ ಬೆಲೆ ಮುನ್ಸೂಚನೆ ಪುಟವು ಇನ್ನೂ ವಿನ್ಯಾಸ/ಸಿದ್ಧತಾ ಹಂತದಲ್ಲಿದೆ. ನೈಜ ಮಾರುಕಟ್ಟೆ ಡೇಟಾ ಮತ್ತು ಮಾದರಿ "
-            "ಸಂಪರ್ಕಗೊಂಡ ನಂತರ ಮಾತ್ರ ಬೆಲೆ ಮುನ್ಸೂಚನೆ ಲಭ್ಯವಾಗುತ್ತದೆ."
+            "AgriSense ನಲ್ಲಿ ಈಗ ಕರ್ನಾಟಕದ ಆರು ಆಯ್ದ ಬೆಳೆಗಳಿಗೆ ಐತಿಹಾಸಿಕ ಮಂಡಿ ಬೆಲೆ ಅಂದಾಜು ಮಾದರಿ ಇದೆ. "
+            "ಇದು ಜನವರಿ 2024 ರಿಂದ ಏಪ್ರಿಲ್ 20, 2026 ರವರೆಗಿನ ಡೇಟಾವನ್ನು ಬಳಸುತ್ತದೆ. ಇದು ನೇರ ಮಾರುಕಟ್ಟೆ ಬೆಲೆ "
+            "ಅಥವಾ ಭವಿಷ್ಯದ ಬೆಲೆ ಮುನ್ಸೂಚನೆ ಅಲ್ಲ; ಅಂದಾಜು ಖಚಿತ ಮಾರಾಟ ಬೆಲೆಯಲ್ಲ."
         ),
         "market": (
             "ರೈತರ ಮಾರುಕಟ್ಟೆ SQLite ಗೆ ಸಂಪರ್ಕಗೊಂಡಿದೆ! ಅತಿಥಿಗಳು ಬೆಳೆಗಳನ್ನು ವೀಕ್ಷಿಸಬಹುದು. ಬೆಳೆ ಮಾರಾಟಕ್ಕೆ ಪೋಸ್ಟ್ ಮಾಡಲು "
@@ -861,8 +909,9 @@ ASSISTANT_RESPONSES = {
             "केवल असली ESP32 + DHT11 रीडिंग दिखाई जाती हैं। स्वचालित पंप नियंत्रण अभी लागू नहीं है।"
         ),
         "price": (
-            "फसल मूल्य पूर्वानुमान अभी केवल इंटरफ़ेस के रूप में तैयार है। असली मंडी डेटा और प्रशिक्षित मॉडल "
-            "जुड़ने तक कोई मूल्य पूर्वानुमान नहीं दिखाया जाता।"
+            "AgriSense में अब कर्नाटक की छह चुनी हुई फसलों के लिए ऐतिहासिक मंडी मूल्य अनुमान मॉडल उपलब्ध है। "
+            "यह जनवरी 2024 से 20 अप्रैल 2026 तक के डेटा पर आधारित है। यह लाइव मंडी भाव या भविष्य का "
+            "मूल्य पूर्वानुमान नहीं है; अनुमान निश्चित बिक्री मूल्य नहीं है।"
         ),
         "market": (
             "किसान बाज़ार SQLite डेटाबेस से जुड़ा है! गेस्ट उपलब्ध फसलें देख सकते हैं। फसल बेचने या विक्रेता "
@@ -885,8 +934,9 @@ ASSISTANT_RESPONSES = {
             "ఆటోమేటిక్ పంప్ నియంత్రణ ఇంకా అమలు కాలేదు."
         ),
         "price": (
-            "పంట ధర అంచనా ఇంటర్‌ఫేస్ మాత్రమే సిద్ధంగా ఉంది. నిజమైన మార్కెట్ డేటా మరియు మోడల్ కనెక్ట్ అయ్యేవరకు "
-            "ధర అంచనాలు చూపబడవు."
+            "AgriSense లో ఇప్పుడు కర్ణాటకలోని ఆరు ఎంపిక చేసిన పంటలకు చారిత్రక మార్కెట్ ధర అంచనా మోడల్ ఉంది. "
+            "ఇది జనవరి 2024 నుండి ఏప్రిల్ 20, 2026 వరకు ఉన్న డేటాను ఉపయోగిస్తుంది. ఇది ప్రత్యక్ష మార్కెట్ ధర "
+            "లేదా భవిష్యత్ ధర అంచనా కాదు; ఈ అంచనా ఖచ్చితమైన అమ్మకపు ధర కాదు."
         ),
         "market": (
             "రైతు మార్కెట్ SQLite డేటాబేస్‌తో పనిచేస్తుంది! పంటలు పోస్ట్ చేయడానికి మరియు విక్రేతలను "
@@ -909,8 +959,9 @@ ASSISTANT_RESPONSES = {
             "தானியங்கி பம்ப் கட்டுப்பாடு இன்னும் செயல்படுத்தப்படவில்லை."
         ),
         "price": (
-            "பயிர் விலை கணிப்பு தற்போது இடைமுகமாக மட்டுமே உள்ளது. உண்மையான சந்தை தரவு மற்றும் மாதிரி "
-            "இணைக்கப்பட்ட பிறகே விலை கணிப்பு காட்டப்படும்."
+            "AgriSense இப்போது கர்நாடகாவின் தேர்ந்தெடுக்கப்பட்ட ஆறு பயிர்களுக்கு வரலாற்று சந்தை விலை மதிப்பீட்டு "
+            "மாதிரியைக் கொண்டுள்ளது. இது ஜனவரி 2024 முதல் ஏப்ரல் 20, 2026 வரையிலான தரவைப் பயன்படுத்துகிறது. "
+            "இது நேரடி சந்தை விலையோ எதிர்கால விலை கணிப்போ அல்ல; மதிப்பீடு உறுதியான விற்பனை விலை அல்ல."
         ),
         "market": (
             "விவசாயிகள் சந்தை SQLite உடன் இணைந்துள்ளது! பயிர்களைப் பதிவிட மற்றும் விற்பனையாளர்களைத் "
