@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}AI Farmer Assistant — AgriSense{% endblock %}
+{% block topbar_title %}AI Farmer Assistant (Multilingual UI){% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div style="position:relative; z-index:1;">
+    <span class="badge pill-pending"><span class="badge-dot"></span>External AI API Not Connected</span>
+    <h1>AI Farmer Assistant</h1>
+    <p>
+      Multilingual chat interface designed for Kannada, English, Hindi, Telugu, and Tamil.
+      Currently runs as a transparent local guide until an external AI API is configured.
+    </p>
+  </div>
+</div>
+
+<div class="callout callout-amber mb-3" id="assistant-banner">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+  <div id="assistant-banner-text">
+    <strong>Preview Mode:</strong> No external AI API (such as Gemini or OpenAI) is connected yet. Messages receive local AgriSense guidance only.
+  </div>
+</div>
+
+<div class="split-asymmetric">
+  <!-- Chat Shell -->
+  <div>
+    <div class="card mb-2" style="padding:0.9rem 1.15rem;">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem; flex-wrap:wrap;">
+        <span class="xs fw-700 text-muted" style="text-transform:uppercase; letter-spacing:0.06em;">Select Language</span>
+        <div class="chip-row" id="lang-chips">
+          <button type="button" class="chip active" data-lang="en">English</button>
+          <button type="button" class="chip" data-lang="kn">ಕನ್ನಡ (Kannada)</button>
+          <button type="button" class="chip" data-lang="hi">हिन्दी (Hindi)</button>
+          <button type="button" class="chip" data-lang="te">తెలుగు (Telugu)</button>
+          <button type="button" class="chip" data-lang="ta">தமிழ் (Tamil)</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="chat-shell">
+      <div class="chat-messages" id="chat-messages"></div>
+      <form class="chat-input-bar" id="chat-form">
+        <input type="text" id="chat-input" placeholder="Ask about crops, irrigation, marketplace, or price prediction..." required />
+        <button type="submit" class="btn btn-primary" id="chat-send">Send</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Right Helper Panel -->
+  <div class="card">
+    <h3 class="card-title mb-1">Quick Prompts</h3>
+    <p class="card-subtitle mb-2">Tap to test the multilingual local guide</p>
+    <div class="chip-row mb-3" id="prompt-chips"></div>
+
+    <div class="section-divider">API Integration Status</div>
+    <div style="display:flex; flex-direction:column; gap:0.65rem; font-size:0.85rem;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span>5-Language Chat UI</span>
+        <span class="badge badge-green">Ready</span>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span>Local Module Routing</span>
+        <span class="badge badge-green">Active</span>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span>External LLM / AI API</span>
+        <span class="badge badge-amber">Not Connected</span>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span>Voice Input / TTS</span>
+        <span class="badge badge-neutral">Future Option</span>
+      </div>
+    </div>
+
+    <div class="callout callout-green mt-3" style="font-size:0.8rem;">
+      <div>
+        <strong>How to connect AI later:</strong> Replace the local keyword guide inside <code>/api/assistant/reply</code> in <code>app.py</code> with an API call using your server-side API key stored in an environment variable.
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/assistant.js') }}"></script>
+{% endblock %}

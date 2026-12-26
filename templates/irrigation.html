@@ -1,0 +1,239 @@
+{% extends "base.html" %}
+{% block title %}Smart Irrigation — AgriSense{% endblock %}
+{% block topbar_title %}Smart Irrigation &amp; ESP32 Telemetry{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div style="position:relative; z-index:1;">
+    <span class="badge pill-live"><span class="badge-dot"></span>Reuses irrigation.py Logic</span>
+    <h1>Smart Irrigation Advisory</h1>
+    <p>
+      Read real ESP32 soil moisture and DHT11 temperature/humidity values over USB serial,
+      then evaluate irrigation advice using crop, soil type, growth stage, and rainfall.
+    </p>
+  </div>
+  <span class="badge pill-pending" style="position:relative; z-index:1;">
+    Advisory Only · No Auto Pump Control
+  </span>
+</div>
+
+<!-- Mandatory Honesty Callout -->
+<div class="callout callout-amber mb-3">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+  <div>
+    <div class="callout-title">Hardware &amp; Automation Transparency</div>
+    Automatic relay/pump control is <strong>not implemented yet</strong>. Moisture thresholds (&le;30%, 31–60%, &gt;60%) are preliminary demonstration rules requiring field calibration. NPK values come from <strong>laboratory soil reports only</strong> (no physical NPK sensor).
+  </div>
+</div>
+
+<!-- LIVE ESP32 HARDWARE PANEL -->
+<div class="card mb-3">
+  <div class="card-header">
+    <div>
+      <h3 class="card-title">ESP32 + DHT11 Live Sensor Panel</h3>
+      <p class="card-subtitle">Real serial capture only — if disconnected, cards remain blank (never fabricated).</p>
+    </div>
+    <div style="display:flex; gap:0.55rem; align-items:center; flex-wrap:wrap;">
+      <select id="serial-port" style="width:auto; min-width:150px;">
+        {% if metadata.serial_ports %}
+          {% for port in metadata.serial_ports %}
+            <option value="{{ port.device }}" {% if port.device == 'COM5' %}selected{% endif %}>{{ port.device }} — {{ port.description[:28] }}</option>
+          {% endfor %}
+        {% else %}
+          <option value="COM5">COM5 (not detected)</option>
+        {% endif %}
+      </select>
+      <button type="button" class="btn btn-secondary btn-sm" id="refresh-ports-btn">Refresh Ports</button>
+      <button type="button" class="btn btn-primary btn-sm" id="read-esp32-btn">Read Live ESP32</button>
+    </div>
+  </div>
+
+  <div id="esp32-status" class="callout callout-sky mb-2" style="padding:0.7rem 0.95rem;">
+    <div>
+      {% if metadata.serial_ports %}
+        Detected serial port(s): <strong>{{ metadata.serial_ports|map(attribute='device')|join(', ') }}</strong>. Click <strong>Read Live ESP32</strong> to collect real median readings.
+      {% else %}
+        No USB serial ports detected right now. Connect your ESP32 or use explicitly marked manual fallback values below.
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="grid-4">
+    <div class="sensor-tile" id="tile-moisture">
+      <div class="xs fw-700 text-muted">SOIL MOISTURE</div>
+      <div class="sensor-value" id="val-moisture">—</div>
+      <div class="xs" id="src-moisture">Awaiting real reading</div>
+      <div class="sensor-bar"><div class="sensor-bar-fill" id="bar-moisture"></div></div>
+    </div>
+
+    <div class="sensor-tile" id="tile-temp">
+      <div class="xs fw-700 text-muted">TEMPERATURE (DHT11)</div>
+      <div class="sensor-value" id="val-temp">—</div>
+      <div class="xs" id="src-temp">Awaiting real reading</div>
+      <div class="sensor-bar"><div class="sensor-bar-fill" id="bar-temp" style="background:linear-gradient(90deg,#f59e0b,#ef4444);"></div></div>
+    </div>
+
+    <div class="sensor-tile" id="tile-humidity">
+      <div class="xs fw-700 text-muted">HUMIDITY (DHT11)</div>
+      <div class="sensor-value" id="val-humidity">—</div>
+      <div class="xs" id="src-humidity">Awaiting real reading</div>
+      <div class="sensor-bar"><div class="sensor-bar-fill" id="bar-humidity" style="background:linear-gradient(90deg,#0284c7,#38bdf8);"></div></div>
+    </div>
+
+    <div class="sensor-tile" id="tile-raw">
+      <div class="xs fw-700 text-muted">RAW SOIL ADC</div>
+      <div class="sensor-value" id="val-raw">—</div>
+      <div class="xs" id="src-raw">ESP32 Raw Value / Soil Raw</div>
+      <div class="xs text-muted mt-1" id="sample-meta">0 live samples collected</div>
+    </div>
+  </div>
+</div>
+
+<!-- ANALYSIS FORM & REPORT -->
+<div class="split-asymmetric">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h3 class="card-title">Irrigation Analysis Inputs</h3>
+        <p class="card-subtitle">Uses live ESP32 readings when captured, or manual fallback clearly tagged.</p>
+      </div>
+      <span class="badge badge-neutral">Advisory Form</span>
+    </div>
+
+    <form id="irrigation-form">
+      <div class="section-divider">Crop &amp; Field Information</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="irr-crop">Crop</label>
+          <select id="irr-crop" required></select>
+        </div>
+        <div class="form-group">
+          <label for="irr-soil">Soil Type</label>
+          <select id="irr-soil" required></select>
+        </div>
+        <div class="form-group">
+          <label for="irr-stage">Growth Stage <span class="label-hint" id="stage-critical-hint"></span></label>
+          <select id="irr-stage" required></select>
+        </div>
+        <div class="form-group">
+          <label for="irr-rainfall">Recent Rainfall (mm)</label>
+          <input type="number" step="any" min="0" max="1000" id="irr-rainfall" required placeholder="e.g., 5" />
+        </div>
+      </div>
+
+      <div class="section-divider">Sensor Values (Live ESP32 or Manual Fallback)</div>
+      <div class="form-grid-3">
+        <div class="form-group">
+          <label for="irr-moisture">Moisture (%) <span class="label-hint" id="hint-moisture">Manual</span></label>
+          <input type="number" step="any" min="0" max="100" id="irr-moisture" required placeholder="0–100" />
+        </div>
+        <div class="form-group">
+          <label for="irr-temp">Temp (°C) <span class="label-hint" id="hint-temp">Optional</span></label>
+          <input type="number" step="any" min="-10" max="60" id="irr-temp" placeholder="e.g., 28" />
+        </div>
+        <div class="form-group">
+          <label for="irr-humidity">Humidity (%) <span class="label-hint" id="hint-humidity">Optional</span></label>
+          <input type="number" step="any" min="0" max="100" id="irr-humidity" placeholder="e.g., 60" />
+        </div>
+      </div>
+
+      <div id="irr-error" class="callout callout-amber mt-2" style="display:none;"></div>
+
+      <button type="submit" class="btn btn-primary btn-lg btn-block mt-3" id="irr-submit">
+        Generate Irrigation Advisory Report
+      </button>
+    </form>
+  </div>
+
+  <!-- Advisory Report Output -->
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h3 class="card-title">AgriSense Irrigation Report</h3>
+        <p class="card-subtitle">Generated using your exact irrigation.py rules</p>
+      </div>
+    </div>
+
+    <div id="irr-empty" class="empty-state">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin:0 auto; color:#0284c7;"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+      <h3>No advisory report generated yet</h3>
+      <p class="small mb-0">Capture ESP32 readings or enter manual fallback values, then click <strong>Generate Irrigation Advisory Report</strong>.</p>
+    </div>
+
+    <div id="irr-report" style="display:none;">
+      <div id="rep-banner" class="card mb-2" style="padding:1.15rem; text-align:center;">
+        <div id="rep-badge" class="badge mb-1">—</div>
+        <div style="font-size:1.25rem; font-weight:800; color:var(--forest);" id="rep-summary">—</div>
+        <div class="xs text-muted mt-1" id="rep-sources"></div>
+      </div>
+
+      <div class="grid-2 mb-2">
+        <div style="padding:0.85rem; background:var(--surface-soft); border:1px solid var(--border); border-radius:12px;">
+          <div class="xs fw-700 text-muted">SOIL ANALYSIS</div>
+          <p class="small mb-0 mt-1" id="rep-soil-advice"></p>
+        </div>
+        <div style="padding:0.85rem; background:var(--surface-soft); border:1px solid var(--border); border-radius:12px;">
+          <div class="xs fw-700 text-muted">GROWTH STAGE PRIORITY</div>
+          <p class="small mb-0 mt-1" id="rep-stage-advice"></p>
+        </div>
+      </div>
+
+      <div id="rep-alerts" class="mb-2"></div>
+
+      <div style="padding:0.9rem; background:var(--surface-soft); border:1px solid var(--border); border-radius:12px;" class="mb-2">
+        <div class="xs fw-700 text-muted mb-1">ACTION GUIDANCE (MANUAL VERIFICATION REQUIRED)</div>
+        <ul class="small mb-0" id="rep-steps" style="padding-left:1.15rem; margin:0;"></ul>
+      </div>
+
+      <div class="callout callout-amber" style="font-size:0.78rem; padding:0.75rem 0.9rem;">
+        <div>
+          <strong>Important Notes:</strong> Advisory only — relay/pump automation is not implemented.
+          Thresholds are preliminary demonstration values; NPK requires lab reports.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Logs -->
+<div class="card mt-3">
+  <div class="card-header">
+    <div>
+      <h3 class="card-title">Recent Irrigation Advisory Logs</h3>
+      <p class="card-subtitle">Saved in SQLite with explicit source attribution</p>
+    </div>
+  </div>
+  {% if recent_logs %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Crop</th><th>Soil</th><th>Stage</th><th>Moisture</th><th>Rainfall</th><th>Condition</th><th>Data Source</th></tr>
+        </thead>
+        <tbody>
+          {% for log in recent_logs %}
+          <tr>
+            <td style="text-transform:capitalize;"><strong>{{ log.crop }}</strong></td>
+            <td style="text-transform:capitalize;">{{ log.soil_type }}</td>
+            <td style="text-transform:capitalize;">{{ log.growth_stage }}{% if log.is_critical_stage %} <span class="badge badge-amber">Critical</span>{% endif %}</td>
+            <td class="font-mono xs">{{ log.moisture }}%</td>
+            <td class="font-mono xs">{{ log.rainfall }} mm</td>
+            <td><span class="badge {% if log.condition_label == 'Low moisture' %}badge-danger{% elif log.condition_label == 'Moderate moisture' %}badge-amber{% else %}badge-green{% endif %}">{{ log.condition_label }}</span></td>
+            <td class="xs text-muted">{{ log.moisture_source }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="small text-muted mb-0">No irrigation checks logged yet.</p>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.IRRIGATION_METADATA = {{ metadata|tojson }};
+  window.LATEST_SENSOR = {{ latest_sensor|tojson if latest_sensor else 'null' }};
+</script>
+<script src="{{ url_for('static', filename='js/irrigation.js') }}"></script>
+{% endblock %}

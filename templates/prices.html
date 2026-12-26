@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}Crop Price Prediction — AgriSense{% endblock %}
+{% block topbar_title %}Crop Price Prediction{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div style="position:relative; z-index:1;">
+    <span class="badge pill-pending"><span class="badge-dot"></span>Model Not Connected Yet</span>
+    <h1>Crop Price Prediction</h1>
+    <p>
+      Clean planning interface ready for real historical mandi price data and a trained
+      regression/forecasting model. No invented prices are displayed here.
+    </p>
+  </div>
+</div>
+
+<div class="callout callout-amber mb-3">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+  <div>
+    <div class="callout-title">Real Market Model Required</div>
+    This module is intentionally honest: no live mandi API (e.g., AGMARKNET / data.gov.in) or trained price prediction model is connected yet. AgriSense will not invent fake market prices or mock forecast charts.
+  </div>
+</div>
+
+<div class="split-asymmetric">
+  <!-- Selection Form -->
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h3 class="card-title">Forecast Query Builder</h3>
+        <p class="card-subtitle">Select your crop, market location, and expected selling window.</p>
+      </div>
+      <span class="badge badge-amber">Preview UI</span>
+    </div>
+
+    <form id="price-form">
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="price-crop">Crop</label>
+          <select id="price-crop" required>
+            {% for crop in crops %}
+              <option value="{{ crop }}">{{ crop|capitalize }}</option>
+            {% endfor %}
+            <option value="ragi">Ragi</option>
+            <option value="groundnut">Groundnut</option>
+            <option value="tomato">Tomato</option>
+            <option value="onion">Onion</option>
+            <option value="sugarcane">Sugarcane</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="price-state">State</label>
+          <select id="price-state" required>
+            <option value="Karnataka">Karnataka</option>
+            <option value="Maharashtra">Maharashtra</option>
+            <option value="Andhra Pradesh">Andhra Pradesh</option>
+            <option value="Telangana">Telangana</option>
+            <option value="Tamil Nadu">Tamil Nadu</option>
+            <option value="Punjab">Punjab</option>
+            <option value="Uttar Pradesh">Uttar Pradesh</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="price-market">District / Mandi Market</label>
+          <input id="price-market" type="text" required placeholder="e.g., APMC Mysuru / Hubballi" />
+        </div>
+        <div class="form-group">
+          <label for="price-period">Expected Selling Period</label>
+          <select id="price-period" required>
+            <option value="Next 30 days">Next 30 days</option>
+            <option value="1–2 months">1–2 months</option>
+            <option value="3–4 months (next harvest)">3–4 months (next harvest)</option>
+            <option value="Kharif Season">Kharif Season</option>
+            <option value="Rabi Season">Rabi Season</option>
+          </select>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-lg btn-block mt-3">
+        Check Forecast Availability
+      </button>
+    </form>
+  </div>
+
+  <!-- Honest Status Panel -->
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h3 class="card-title">Forecast Output</h3>
+        <p class="card-subtitle">Status of historical price model integration</p>
+      </div>
+    </div>
+
+    <div id="price-status-box" class="empty-state">
+      <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin:0 auto; color:#d97706;"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+      <h3>No Price Prediction Generated</h3>
+      <p class="small mb-2">
+        A trained time-series or regression model and verified market CSV/API are required before showing ₹/quintal forecasts.
+      </p>
+      <div class="badge badge-amber">Awaiting Real Dataset</div>
+    </div>
+
+    <div class="mt-3">
+      <div class="xs fw-700 text-muted mb-1" style="text-transform:uppercase; letter-spacing:0.05em;">Required Data Schema to Connect Later</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Column</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td class="font-mono xs">date</td><td class="small">Arrival / trading date</td></tr>
+            <tr><td class="font-mono xs">state / district / market</td><td class="small">APMC / mandi location</td></tr>
+            <tr><td class="font-mono xs">commodity / variety</td><td class="small">Crop name &amp; grade</td></tr>
+            <tr><td class="font-mono xs">min / max / modal_price</td><td class="small">Verified ₹ per quintal prices</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card mt-3">
+  <h3 class="card-title mb-2">Next Steps to Enable Real Price Prediction</h3>
+  <div class="grid-3">
+    <div style="padding:1rem; background:var(--surface-soft); border:1px solid var(--border); border-radius:14px;">
+      <span class="badge badge-forest mb-1">Step 1</span>
+      <h4 style="margin:0.35rem 0;">Download Real Dataset</h4>
+      <p class="small text-secondary mb-0">Export historical mandi prices from AGMARKNET / data.gov.in into <code>data/</code>.</p>
+    </div>
+    <div style="padding:1rem; background:var(--surface-soft); border:1px solid var(--border); border-radius:14px;">
+      <span class="badge badge-forest mb-1">Step 2</span>
+      <h4 style="margin:0.35rem 0;">Train Price Model</h4>
+      <p class="small text-secondary mb-0">Train a regression or forecasting model and save it to <code>models/price_model.pkl</code>.</p>
+    </div>
+    <div style="padding:1rem; background:var(--surface-soft); border:1px solid var(--border); border-radius:14px;">
+      <span class="badge badge-forest mb-1">Step 3</span>
+      <h4 style="margin:0.35rem 0;">Wire Flask Endpoint</h4>
+      <p class="small text-secondary mb-0">Add <code>/api/predict-price</code> in <code>app.py</code> and connect this existing form.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/prices.js') }}"></script>
+{% endblock %}

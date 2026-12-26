@@ -1,0 +1,301 @@
+{% extends "base.html" %}
+{% block title %}Farmer Marketplace — AgriSense{% endblock %}
+{% block topbar_title %}Farmer Marketplace{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div style="position:relative; z-index:1;">
+    <span class="badge pill-live"><span class="badge-dot"></span>SQLite-Backed Listings</span>
+    <h1>Direct Farmer Marketplace</h1>
+    <p>
+      Browse fresh crops directly from farmers. Logged-in users can list produce for sale,
+      manage inventory, and send buyer inquiries directly.
+    </p>
+  </div>
+  <div style="position:relative; z-index:1;">
+    {% if current_user %}
+      <button type="button" class="btn btn-amber btn-lg" id="open-post-modal">
+        + Post Crop for Sale
+      </button>
+    {% else %}
+      <a href="{{ url_for('auth_page', mode='login', next='/marketplace') }}" class="btn btn-secondary btn-lg" style="background:#fff; color:var(--forest);">
+        Login to Post / Contact
+      </a>
+    {% endif %}
+  </div>
+</div>
+
+{% if is_guest %}
+<div class="callout callout-sky mb-3">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+  <div>
+    <div class="callout-title">Guest Browse Mode</div>
+    You can view all available crop listings freely. <a href="{{ url_for('auth_page', mode='login', next='/marketplace') }}" style="text-decoration:underline; font-weight:700;">Log in or register</a> to post a crop for sale, view seller contact numbers, and send buyer inquiries.
+  </div>
+</div>
+{% endif %}
+
+<!-- Search & Filter Bar -->
+<div class="card mb-3" style="padding:1rem 1.25rem;">
+  <div style="display:flex; gap:0.75rem; flex-wrap:wrap; align-items:center;">
+    <input type="text" id="mp-search" placeholder="Search crop name, village, district..." style="flex:1; min-width:220px;" />
+    <select id="mp-category" style="width:auto; min-width:190px;">
+      <option value="all">All Categories</option>
+      <option value="Grains & Cereals">Grains &amp; Cereals</option>
+      <option value="Pulses & Legumes">Pulses &amp; Legumes</option>
+      <option value="Oilseeds">Oilseeds</option>
+      <option value="Vegetables">Vegetables</option>
+      <option value="Fruits">Fruits</option>
+      <option value="Spices & Cash Crops">Spices &amp; Cash Crops</option>
+    </select>
+    <button type="button" class="btn btn-secondary" id="mp-filter-btn">Apply</button>
+  </div>
+</div>
+
+<!-- Available Listings Grid -->
+<div id="listings-grid" class="grid-3 mb-3">
+  {% if listings %}
+    {% for item in listings %}
+    <div class="card card-hover listing-card" data-listing-id="{{ item.id }}">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.5rem;">
+        <div>
+          <span class="badge badge-forest">{{ item.category }}</span>
+          <h3 class="card-title mt-1" style="font-size:1.18rem; text-transform:capitalize;">{{ item.crop_name }}</h3>
+        </div>
+        <div style="text-align:right;">
+          <div class="listing-price">₹{{ "{:,.0f}".format(item.expected_price) }}</div>
+          <div class="xs text-muted">{{ item.price_unit }}</div>
+        </div>
+      </div>
+
+      <div class="listing-meta">
+        <span><strong>Qty:</strong> {{ item.quantity }} {{ item.unit }}</span>
+        <span><strong>Location:</strong> {{ item.location }}</span>
+        {% if item.quality_grade %}<span><strong>Grade:</strong> {{ item.quality_grade }}</span>{% endif %}
+        {% if item.harvest_date %}<span><strong>Harvest:</strong> {{ item.harvest_date }}</span>{% endif %}
+      </div>
+
+      {% if item.description %}
+        <p class="small text-secondary mb-2">{{ item.description }}</p>
+      {% endif %}
+
+      <div class="listing-footer">
+        <div class="xs text-muted">
+          Seller: <strong>{{ item.seller_name }}</strong>
+          {% if current_user and item.contact_phone %}
+            <br/><span class="font-mono">{{ item.contact_phone }}</span>
+          {% elif current_user and item.seller_phone %}
+            <br/><span class="font-mono">{{ item.seller_phone }}</span>
+          {% endif %}
+        </div>
+        {% if current_user and current_user.id == item.user_id %}
+          <span class="badge badge-green">Your Listing</span>
+        {% elif current_user %}
+          <button type="button" class="btn btn-primary btn-sm inquire-btn"
+                  data-id="{{ item.id }}"
+                  data-crop="{{ item.crop_name }}"
+                  data-seller="{{ item.seller_name }}">
+            Contact Seller
+          </button>
+        {% else %}
+          <a href="{{ url_for('auth_page', mode='login', next='/marketplace') }}" class="btn btn-secondary btn-sm">
+            Login to Contact
+          </a>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  {% else %}
+    <div class="empty-state" style="grid-column: 1 / -1;">
+      <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin:0 auto; color:#15803d;"><path d="M3 9l2-4h14l2 4"/><path d="M3 9v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9"/><path d="M9 21V13h6v8"/></svg>
+      <h3>No crop listings posted yet</h3>
+      <p class="small mb-2">This marketplace starts clean with zero fake listings. Be the first farmer to post a crop!</p>
+      {% if current_user %}
+        <button type="button" class="btn btn-primary" onclick="document.getElementById('open-post-modal').click()">Post First Crop Listing</button>
+      {% else %}
+        <a href="{{ url_for('auth_page', mode='register', next='/marketplace') }}" class="btn btn-primary">Register to Post a Crop</a>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>
+
+{% if current_user %}
+<!-- My Listings & Inquiries -->
+<div class="split-equal mt-3">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h3 class="card-title">My Posted Listings</h3>
+        <p class="card-subtitle">Manage status or remove your listings</p>
+      </div>
+    </div>
+    {% if my_listings %}
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Crop</th><th>Qty</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>
+            {% for m in my_listings %}
+            <tr>
+              <td><strong style="text-transform:capitalize;">{{ m.crop_name }}</strong><div class="xs text-muted">{{ m.inquiry_count }} inquiries</div></td>
+              <td class="xs">{{ m.quantity }} {{ m.unit }}</td>
+              <td class="font-mono xs">₹{{ "{:,.0f}".format(m.expected_price) }}</td>
+              <td><span class="badge {% if m.status == 'available' %}badge-green{% else %}badge-neutral{% endif %}">{{ m.status|capitalize }}</span></td>
+              <td style="display:flex; gap:0.35rem;">
+                <button type="button" class="btn btn-secondary btn-sm toggle-status-btn" data-id="{{ m.id }}" data-status="{{ 'sold' if m.status == 'available' else 'available' }}">
+                  {{ 'Mark Sold' if m.status == 'available' else 'Relist' }}
+                </button>
+                <button type="button" class="btn btn-danger btn-sm delete-listing-btn" data-id="{{ m.id }}">Delete</button>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="small text-muted mb-0">You haven't posted any crops for sale yet.</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h3 class="card-title">Buyer Inquiries</h3>
+        <p class="card-subtitle">Messages received and sent</p>
+      </div>
+    </div>
+    <div class="xs fw-700 text-muted mb-1">RECEIVED ({{ received_inquiries|length }})</div>
+    {% if received_inquiries %}
+      {% for q in received_inquiries %}
+        <div style="padding:0.75rem; background:var(--surface-soft); border:1px solid var(--border); border-radius:10px; margin-bottom:0.55rem;">
+          <div style="display:flex; justify-content:space-between; font-size:0.84rem;">
+            <strong>{{ q.buyer_name }} · <span style="text-transform:capitalize;">{{ q.crop_name }}</span></strong>
+            {% if q.offered_price %}<span class="font-mono text-green fw-600">Offer: ₹{{ "{:,.0f}".format(q.offered_price) }}</span>{% endif %}
+          </div>
+          <p class="small mb-0 mt-1">{{ q.message }}</p>
+          <div class="xs text-muted mt-1">{{ q.buyer_email }}{% if q.buyer_phone %} · {{ q.buyer_phone }}{% endif %}</div>
+        </div>
+      {% endfor %}
+    {% else %}
+      <p class="small text-muted">No inquiries received yet.</p>
+    {% endif %}
+
+    <div class="xs fw-700 text-muted mb-1 mt-2">SENT ({{ sent_inquiries|length }})</div>
+    {% if sent_inquiries %}
+      {% for s in sent_inquiries %}
+        <div style="padding:0.7rem; background:var(--surface-soft); border:1px solid var(--border); border-radius:10px; margin-bottom:0.5rem;">
+          <div class="xs"><strong>{{ s.crop_name|capitalize }}</strong> to {{ s.seller_name }} ({{ s.location }})</div>
+          <div class="small text-secondary mt-1">{{ s.message }}</div>
+        </div>
+      {% endfor %}
+    {% else %}
+      <p class="small text-muted mb-0">No inquiries sent yet.</p>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Post Listing Modal -->
+<div class="modal-backdrop" id="post-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 class="card-title">Post Crop for Sale</h3>
+      <button type="button" class="modal-close" data-close="post-modal">×</button>
+    </div>
+    <form id="post-listing-form">
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="mp-crop-name">Crop Name</label>
+          <input id="mp-crop-name" type="text" required placeholder="e.g., Ragi / Rice / Tomato" />
+        </div>
+        <div class="form-group">
+          <label for="mp-cat">Category</label>
+          <select id="mp-cat">
+            <option>Grains & Cereals</option>
+            <option>Pulses & Legumes</option>
+            <option>Oilseeds</option>
+            <option>Vegetables</option>
+            <option>Fruits</option>
+            <option>Spices & Cash Crops</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="mp-qty">Quantity</label>
+          <input id="mp-qty" type="number" step="any" min="0.1" required placeholder="e.g., 25" />
+        </div>
+        <div class="form-group">
+          <label for="mp-unit">Unit</label>
+          <select id="mp-unit">
+            <option value="quintal">Quintal (100 kg)</option>
+            <option value="kg">Kilogram (kg)</option>
+            <option value="tonne">Tonne</option>
+            <option value="bag">Bag</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="mp-price">Expected Price (₹)</label>
+          <input id="mp-price" type="number" step="any" min="1" required placeholder="e.g., 3200" />
+        </div>
+        <div class="form-group">
+          <label for="mp-grade">Quality Grade</label>
+          <select id="mp-grade">
+            <option>Grade A</option>
+            <option selected>Standard</option>
+            <option>Organic</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="mp-location">Location (Village / District)</label>
+          <input id="mp-location" type="text" required value="{{ current_user.location }}" placeholder="e.g., Tumakuru, Karnataka" />
+        </div>
+        <div class="form-group">
+          <label for="mp-harvest">Harvest Date <span class="label-hint">Optional</span></label>
+          <input id="mp-harvest" type="date" />
+        </div>
+        <div class="form-group full">
+          <label for="mp-phone">Contact Phone <span class="label-hint">Visible only to logged-in users</span></label>
+          <input id="mp-phone" type="tel" value="{{ current_user.phone }}" placeholder="e.g., 9876543210" />
+        </div>
+        <div class="form-group full">
+          <label for="mp-desc">Notes / Description</label>
+          <textarea id="mp-desc" placeholder="Describe moisture dryness, packaging, pickup availability..."></textarea>
+        </div>
+      </div>
+      <div id="post-error" class="callout callout-amber mt-2" style="display:none;"></div>
+      <button type="submit" class="btn btn-primary btn-block btn-lg mt-3" id="post-submit">Publish Listing to SQLite</button>
+    </form>
+  </div>
+</div>
+
+<!-- Inquiry Modal -->
+<div class="modal-backdrop" id="inquire-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 class="card-title" id="inq-title">Contact Seller</h3>
+      <button type="button" class="modal-close" data-close="inquire-modal">×</button>
+    </div>
+    <form id="inquire-form">
+      <input type="hidden" id="inq-listing-id" />
+      <div class="form-grid mb-2">
+        <div class="form-group">
+          <label for="inq-price">Your Offered Price (₹) <span class="label-hint">Optional</span></label>
+          <input id="inq-price" type="number" step="any" min="1" placeholder="e.g., 3000" />
+        </div>
+        <div class="form-group">
+          <label for="inq-phone">Your Phone <span class="label-hint">Optional</span></label>
+          <input id="inq-phone" type="tel" value="{{ current_user.phone }}" placeholder="e.g., 9876543210" />
+        </div>
+      </div>
+      <div class="form-group mb-2">
+        <label for="inq-message">Message to Seller</label>
+        <textarea id="inq-message" required placeholder="I am interested in purchasing this batch. When is pickup available?"></textarea>
+      </div>
+      <div id="inq-error" class="callout callout-amber mb-2" style="display:none;"></div>
+      <button type="submit" class="btn btn-primary btn-block btn-lg" id="inq-submit">Send Buyer Inquiry</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/marketplace.js') }}"></script>
+{% endblock %}

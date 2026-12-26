@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgriSense — AI-Based Smart Agriculture System</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/agrisense-logo.svg') }}" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body class="welcome-body">
+  <!-- Navigation -->
+  <nav class="welcome-nav">
+    <a href="{{ url_for('welcome') }}" class="brand-mark">
+      <img src="{{ url_for('static', filename='img/agrisense-logo.svg') }}" alt="AgriSense logo" />
+      <div>
+        <div class="brand-name">AgriSense</div>
+        <div class="brand-tag">Precision Farming Platform</div>
+      </div>
+    </a>
+    <div style="display:flex; gap:0.65rem; flex-wrap:wrap; align-items:center;">
+      <a href="{{ url_for('auth_page', mode='login') }}" class="btn btn-ghost">Login</a>
+      <a href="{{ url_for('auth_page', mode='register') }}" class="btn btn-secondary">Register</a>
+      <a href="{{ url_for('continue_as_guest') }}" class="btn btn-primary">Explore as Guest</a>
+    </div>
+  </nav>
+
+  <!-- Hero Section -->
+  <section class="welcome-hero">
+    <div>
+      <div class="hero-eyebrow">
+        <span class="badge-dot" style="width:8px;height:8px;border-radius:50%;background:#16a34a;"></span>
+        AI-Based Smart Agriculture System
+      </div>
+      <h1 class="hero-title">
+        Smarter harvests powered by <span>real AI</span> &amp; IoT sensing.
+      </h1>
+      <p class="hero-desc">
+        AgriSense combines your trained Random Forest crop recommendation model,
+        ESP32 &amp; DHT11 smart irrigation advisory, and a direct farmer-to-buyer
+        marketplace in one clean, honest precision-agriculture workspace.
+      </p>
+
+      <div class="hero-actions">
+        <a href="{{ url_for('auth_page', mode='register') }}" class="btn btn-primary btn-lg">
+          Create Free Account
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        </a>
+        <a href="{{ url_for('continue_as_guest') }}" class="btn btn-secondary btn-lg">
+          Continue as Guest
+        </a>
+        <a href="{{ url_for('auth_page', mode='login') }}" class="btn btn-ghost btn-lg">
+          Login
+        </a>
+      </div>
+
+      <div class="hero-metrics">
+        <div class="hero-metric">
+          <strong>{{ dataset.crop_count }}</strong>
+          <span>ML-Supported Crops</span>
+        </div>
+        <div class="hero-metric">
+          <strong>{{ dataset.test_accuracy }}%</strong>
+          <span>Model Hold-out Accuracy</span>
+        </div>
+        <div class="hero-metric">
+          <strong>{{ dataset.row_count }}</strong>
+          <span>Training Soil Samples</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Module Honesty Card -->
+    <div class="hero-showcase">
+      <div class="showcase-header">
+        <div>
+          <div style="font-size:0.76rem;text-transform:uppercase;letter-spacing:0.08em;color:#86efac;font-weight:700;">System Status</div>
+          <div style="font-size:1.25rem;font-weight:700;margin-top:0.2rem;">Module Overview</div>
+        </div>
+        <span class="badge pill-live"><span class="badge-dot"></span>Local Flask</span>
+      </div>
+
+      <div class="showcase-row">
+        <div class="showcase-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </div>
+        <div class="showcase-info">
+          <strong>AI Crop Recommendation</strong>
+          <span>Random Forest · predict_crop.py</span>
+        </div>
+        <span class="badge pill-live">Active</span>
+      </div>
+
+      <div class="showcase-row">
+        <div class="showcase-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+        </div>
+        <div class="showcase-info">
+          <strong>Smart Irrigation &amp; ESP32</strong>
+          <span>Advisory only · No auto pump relay</span>
+        </div>
+        <span class="badge pill-live">Active</span>
+      </div>
+
+      <div class="showcase-row">
+        <div class="showcase-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l2-4h14l2 4"/><path d="M3 9v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9"/></svg>
+        </div>
+        <div class="showcase-info">
+          <strong>Farmer Marketplace</strong>
+          <span>SQLite listings · {{ counts.active_listings }} active</span>
+        </div>
+        <span class="badge pill-live">Active</span>
+      </div>
+
+      <div class="showcase-row">
+        <div class="showcase-icon" style="color:#fde68a;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/></svg>
+        </div>
+        <div class="showcase-info">
+          <strong>Price Prediction &amp; AI Chat</strong>
+          <span>UI ready · External data/API pending</span>
+        </div>
+        <span class="badge pill-pending">Preview</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Feature Cards -->
+  <section class="welcome-features">
+    <div class="section-heading">
+      <h2>Everything a modern farmer needs</h2>
+      <p>Built with transparent data sources: real ML predictions, real serial telemetry, zero fake readings.</p>
+    </div>
+
+    <div class="grid-3">
+      <div class="card card-hover">
+        <div class="feature-icon-box">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/></svg>
+        </div>
+        <h3 class="card-title">AI Crop Recommendation</h3>
+        <p class="small text-secondary mt-1 mb-0">
+          Directly powered by your trained RandomForestClassifier (100 trees) using N, P, K, temperature, humidity, soil pH, and rainfall.
+        </p>
+      </div>
+
+      <div class="card card-hover">
+        <div class="feature-icon-box sky">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+        </div>
+        <h3 class="card-title">Smart Irrigation Advisory</h3>
+        <p class="small text-secondary mt-1 mb-0">
+          Combines ESP32 soil moisture and DHT11 readings with growth-stage critical checks and rainfall alerts. Advisory-only (no automatic pump claims).
+        </p>
+      </div>
+
+      <div class="card card-hover">
+        <div class="feature-icon-box amber">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l2-4h14l2 4"/><path d="M3 9v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9"/><path d="M9 21V13h6v8"/></svg>
+        </div>
+        <h3 class="card-title">Direct Farmer Marketplace</h3>
+        <p class="small text-secondary mt-1 mb-0">
+          List harvested crops with quantity and expected price in SQLite. Guests can browse freely; registered users can post and contact sellers.
+        </p>
+      </div>
+
+      <div class="card card-hover">
+        <div class="feature-icon-box forest">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+        </div>
+        <h3 class="card-title">Crop Price Prediction UI</h3>
+        <p class="small text-secondary mt-1 mb-0">
+          Clean workflow ready for real AGMARKNET/market CSV integration — clearly marked pending model training with zero invented prices.
+        </p>
+      </div>
+
+      <div class="card card-hover">
+        <div class="feature-icon-box">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        </div>
+        <h3 class="card-title">Multilingual Assistant</h3>
+        <p class="small text-secondary mt-1 mb-0">
+          Chat-style interface supporting Kannada, English, Hindi, Telugu, and Tamil — ready to plug into an external AI API when desired.
+        </p>
+      </div>
+
+      <div class="card card-hover">
+        <div class="feature-icon-box amber">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        </div>
+        <h3 class="card-title">Transparent Lab vs Sensor</h3>
+        <p class="small text-secondary mt-1 mb-0">
+          Clearly separates laboratory NPK inputs from real ESP32 moisture and DHT11 readings — never fabricating sensor telemetry.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <footer class="welcome-footer">
+    <strong>AgriSense</strong> · AI-Based Smart Agriculture System · Preserves all existing Python CLI scripts &amp; trained model.
+  </footer>
+</body>
+</html>

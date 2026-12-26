@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In — AgriSense</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/agrisense-logo.svg') }}" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <div class="auth-wrapper">
+    <!-- Left Brand Panel -->
+    <div class="auth-side">
+      <a href="{{ url_for('welcome') }}" class="brand-mark">
+        <img src="{{ url_for('static', filename='img/agrisense-logo.svg') }}" alt="AgriSense logo" />
+        <div>
+          <div class="brand-name" style="color:#fff;">AgriSense</div>
+          <div class="brand-tag" style="color:rgba(255,255,255,0.72);">Smart Agriculture AI</div>
+        </div>
+      </a>
+
+      <div style="position:relative; z-index:2; max-width:440px;">
+        <h1 class="font-display" style="font-size:2.4rem; line-height:1.12; margin:0 0 1rem;">
+          Connect your farm intelligence to real buyers.
+        </h1>
+        <p style="color:rgba(255,255,255,0.82); font-size:1rem; margin:0 0 1.8rem;">
+          Sign in to post harvested crops on the Farmer Marketplace, manage your listings,
+          and contact sellers directly. Prefer to explore first? Guest access is always available.
+        </p>
+        <div style="display:flex; flex-direction:column; gap:0.7rem; font-size:0.9rem; color:#d1fae5;">
+          <div>✓ Guest users can access AI Crop Advisor &amp; Smart Irrigation</div>
+          <div>✓ Login unlocks posting &amp; contacting on the Marketplace</div>
+          <div>✓ Passwords stored securely with salted hashing in SQLite</div>
+        </div>
+      </div>
+
+      <div style="font-size:0.82rem; color:rgba(255,255,255,0.62); position:relative; z-index:2;">
+        AgriSense Smart Agriculture Platform
+      </div>
+    </div>
+
+    <!-- Right Auth Form -->
+    <div class="auth-main">
+      <div class="auth-card">
+        <div style="text-align:center; margin-bottom:1.25rem;">
+          <h2 class="font-display" style="margin:0 0 0.25rem; color:var(--forest); font-size:1.7rem;">
+            Welcome to AgriSense
+          </h2>
+          <p class="small text-muted mb-0">Sign in or create a simple farmer / buyer account.</p>
+        </div>
+
+        <div class="tabs">
+          <button type="button" class="tab-btn {% if mode == 'login' %}active{% endif %}" data-tab="login">Login</button>
+          <button type="button" class="tab-btn {% if mode == 'register' %}active{% endif %}" data-tab="register">Register</button>
+        </div>
+
+        <div id="auth-error" class="callout callout-amber mb-2" style="display:none; padding:0.7rem 0.9rem;"></div>
+
+        <!-- Login Form -->
+        <form id="login-form" style="display:{% if mode == 'login' %}block{% else %}none{% endif %};">
+          <div class="form-group mb-2">
+            <label for="login-email">Email Address</label>
+            <input id="login-email" type="email" required placeholder="farmer@example.com" autocomplete="email" />
+          </div>
+          <div class="form-group mb-3">
+            <label for="login-password">Password</label>
+            <input id="login-password" type="password" required placeholder="Enter your password" autocomplete="current-password" />
+          </div>
+          <button type="submit" class="btn btn-primary btn-block btn-lg" id="login-submit">Sign In</button>
+        </form>
+
+        <!-- Register Form -->
+        <form id="register-form" style="display:{% if mode == 'register' %}block{% else %}none{% endif %};">
+          <div class="form-group mb-2">
+            <label for="reg-name">Full Name</label>
+            <input id="reg-name" type="text" required placeholder="e.g., Ramesh Gowda" />
+          </div>
+          <div class="form-grid mb-2">
+            <div class="form-group">
+              <label for="reg-role">Account Type</label>
+              <select id="reg-role">
+                <option value="farmer">Farmer</option>
+                <option value="buyer">Buyer</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="reg-phone">Phone <span class="label-hint">Optional</span></label>
+              <input id="reg-phone" type="tel" placeholder="9876543210" />
+            </div>
+          </div>
+          <div class="form-group mb-2">
+            <label for="reg-location">Village / District <span class="label-hint">Optional</span></label>
+            <input id="reg-location" type="text" placeholder="e.g., Mandya, Karnataka" />
+          </div>
+          <div class="form-group mb-2">
+            <label for="reg-email">Email Address</label>
+            <input id="reg-email" type="email" required placeholder="you@example.com" autocomplete="email" />
+          </div>
+          <div class="form-group mb-3">
+            <label for="reg-password">Password <span class="label-hint">Min 6 chars</span></label>
+            <input id="reg-password" type="password" required minlength="6" placeholder="Create a password" autocomplete="new-password" />
+          </div>
+          <button type="submit" class="btn btn-primary btn-block btn-lg" id="reg-submit">Create Account</button>
+        </form>
+
+        <div style="text-align:center; margin-top:1.35rem; padding-top:1.15rem; border-top:1px solid var(--border);">
+          <a href="{{ url_for('continue_as_guest') }}" class="btn btn-secondary btn-block">Continue as Guest</a>
+          <a href="{{ url_for('welcome') }}" class="small text-muted" style="display:inline-block; margin-top:0.85rem;">← Back to Welcome Page</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  <script>
+    const nextUrl = {{ next_url|tojson }};
+    const errorBox = document.getElementById("auth-error");
+    const loginForm = document.getElementById("login-form");
+    const regForm = document.getElementById("register-form");
+    const tabBtns = document.querySelectorAll(".tab-btn");
+
+    function setError(msg) {
+      if (!msg) {
+        errorBox.style.display = "none";
+        errorBox.textContent = "";
+      } else {
+        errorBox.style.display = "flex";
+        errorBox.textContent = msg;
+      }
+    }
+
+    tabBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const tab = btn.dataset.tab;
+        tabBtns.forEach((b) => b.classList.toggle("active", b === btn));
+        loginForm.style.display = tab === "login" ? "block" : "none";
+        regForm.style.display = tab === "register" ? "block" : "none";
+        setError("");
+      });
+    });
+
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      setError("");
+      const btn = document.getElementById("login-submit");
+      btn.disabled = true;
+      btn.textContent = "Signing in...";
+
+      const { ok, data } = await apiFetch("/api/auth/login", {
+        method: "POST",
+        body: JSON.stringify({
+          email: document.getElementById("login-email").value,
+          password: document.getElementById("login-password").value,
+        }),
+      });
+
+      btn.disabled = false;
+      btn.textContent = "Sign In";
+      if (!ok) {
+        setError(data.error || "Login failed.");
+        return;
+      }
+      window.location.href = nextUrl || "/dashboard";
+    });
+
+    regForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      setError("");
+      const btn = document.getElementById("reg-submit");
+      btn.disabled = true;
+      btn.textContent = "Creating account...";
+
+      const { ok, data } = await apiFetch("/api/auth/register", {
+        method: "POST",
+        body: JSON.stringify({
+          full_name: document.getElementById("reg-name").value,
+          role: document.getElementById("reg-role").value,
+          phone: document.getElementById("reg-phone").value,
+          location: document.getElementById("reg-location").value,
+          email: document.getElementById("reg-email").value,
+          password: document.getElementById("reg-password").value,
+        }),
+      });
+
+      btn.disabled = false;
+      btn.textContent = "Create Account";
+      if (!ok) {
+        setError(data.error || "Registration failed.");
+        return;
+      }
+      window.location.href = nextUrl || "/dashboard";
+    });
+  </script>
+</body>
+</html>

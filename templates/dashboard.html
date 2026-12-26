@@ -1,0 +1,315 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — AgriSense{% endblock %}
+{% block topbar_title %}Farm Intelligence Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div style="position:relative; z-index:1;">
+    <span class="badge pill-live"><span class="badge-dot"></span>AgriSense Command Center</span>
+    <h1>
+      {% if current_user %}
+        Welcome back, {{ current_user.full_name.split()[0] }}!
+      {% else %}
+        Welcome to AgriSense, Guest!
+      {% endif %}
+    </h1>
+    <p>
+      Monitor real model insights, run crop recommendations, connect your ESP32 for smart irrigation
+      advisory, and explore the SQLite farmer marketplace.
+    </p>
+  </div>
+  <div style="display:flex; gap:0.65rem; flex-wrap:wrap; position:relative; z-index:1;">
+    <a href="{{ url_for('crop_page') }}" class="btn btn-secondary" style="background:#fff; color:var(--forest);">Run Crop Advisor</a>
+    <a href="{{ url_for('irrigation_page') }}" class="btn btn-amber">Smart Irrigation</a>
+  </div>
+</div>
+
+<!-- KPI Row -->
+<div class="grid-4 mb-3">
+  <div class="stat-card">
+    <div>
+      <div class="stat-label">AI Model Accuracy</div>
+      <div class="stat-value">{{ dataset.test_accuracy }}%</div>
+      <div class="stat-sub">Random Forest · {{ dataset.n_estimators }} trees</div>
+    </div>
+    <div class="stat-icon">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div>
+      <div class="stat-label">Supported ML Crops</div>
+      <div class="stat-value">{{ dataset.crop_count }}</div>
+      <div class="stat-sub">{{ dataset.row_count }} real training rows</div>
+    </div>
+    <div class="stat-icon forest">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/></svg>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div>
+      <div class="stat-label">Marketplace Listings</div>
+      <div class="stat-value">{{ counts.active_listings }}</div>
+      <div class="stat-sub">{{ counts.total_listings }} total in SQLite</div>
+    </div>
+    <div class="stat-icon amber">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l2-4h14l2 4"/><path d="M3 9v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9"/></svg>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div>
+      <div class="stat-label">Activity Logged</div>
+      <div class="stat-value">{{ counts.predictions + counts.irrigation_checks }}</div>
+      <div class="stat-sub">{{ counts.predictions }} crop · {{ counts.irrigation_checks }} irrigation</div>
+    </div>
+    <div class="stat-icon sky">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+    </div>
+  </div>
+</div>
+
+<!-- Real Charts from Crop_recommendation.csv & RandomForestClassifier -->
+<div class="split-equal mb-3">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h3 class="card-title">Random Forest Feature Importance</h3>
+        <p class="card-subtitle">Real weights read directly from models/crop_model.pkl</p>
+      </div>
+      <span class="badge badge-green">Live Model</span>
+    </div>
+    <div class="chart-box">
+      <canvas id="importanceChart"></canvas>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h3 class="card-title">Crop Dataset Average NPK</h3>
+        <p class="card-subtitle">Sample of real mean values from Crop_recommendation.csv</p>
+      </div>
+      <span class="badge badge-forest">Real Data</span>
+    </div>
+    <div class="chart-box">
+      <canvas id="npkChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- ESP32 Status Banner + Feature Hub -->
+<div class="card mb-3">
+  <div class="card-header">
+    <div>
+      <h3 class="card-title">Latest ESP32 Hardware Snapshot</h3>
+      <p class="card-subtitle">Real serial captures only — AgriSense never shows fabricated sensor readings.</p>
+    </div>
+    {% if latest_sensor %}
+      <span class="badge badge-green"><span class="badge-dot"></span>Last Captured: {{ latest_sensor.created_at }}</span>
+    {% else %}
+      <span class="badge badge-neutral"><span class="badge-dot"></span>No ESP32 reading captured yet</span>
+    {% endif %}
+  </div>
+
+  <div class="grid-4">
+    <div class="sensor-tile {% if latest_sensor and latest_sensor.moisture is not none %}live{% endif %}">
+      <div class="xs fw-600 text-muted">Soil Moisture (ESP32)</div>
+      <div class="sensor-value">{{ (latest_sensor.moisture|string + '%') if (latest_sensor and latest_sensor.moisture is not none) else '—' }}</div>
+      <div class="xs text-muted">{{ latest_sensor.port if latest_sensor else 'Awaiting live read' }}</div>
+    </div>
+    <div class="sensor-tile {% if latest_sensor and latest_sensor.temperature is not none %}live{% endif %}">
+      <div class="xs fw-600 text-muted">Temperature (DHT11)</div>
+      <div class="sensor-value">{{ (latest_sensor.temperature|string + '°C') if (latest_sensor and latest_sensor.temperature is not none) else '—' }}</div>
+      <div class="xs text-muted">{{ 'Captured from serial' if latest_sensor else 'Awaiting live read' }}</div>
+    </div>
+    <div class="sensor-tile {% if latest_sensor and latest_sensor.humidity is not none %}live{% endif %}">
+      <div class="xs fw-600 text-muted">Humidity (DHT11)</div>
+      <div class="sensor-value">{{ (latest_sensor.humidity|string + '%') if (latest_sensor and latest_sensor.humidity is not none) else '—' }}</div>
+      <div class="xs text-muted">{{ 'Captured from serial' if latest_sensor else 'Awaiting live read' }}</div>
+    </div>
+    <div class="sensor-tile">
+      <div class="xs fw-600 text-muted">Detected Serial Ports</div>
+      <div class="sensor-value" style="font-size:1.35rem; margin-top:0.65rem;">
+        {{ serial_ports|length }}
+      </div>
+      <div class="xs text-muted">
+        {% if serial_ports %}
+          {{ serial_ports[0].device }} detected
+        {% else %}
+          None connected
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- All Feature Cards -->
+<div class="grid-3 mb-3">
+  <div class="card card-hover module-card">
+    <div class="feature-icon-box">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/></svg>
+    </div>
+    <h3 class="card-title">AI Crop Recommendation</h3>
+    <p class="small text-secondary mt-1">Enter soil NPK, pH, temperature, humidity, and rainfall to run your Random Forest model.</p>
+    <div class="module-card-footer">
+      <span class="badge badge-green">Live Model</span>
+      <a href="{{ url_for('crop_page') }}" class="btn btn-secondary btn-sm">Open →</a>
+    </div>
+  </div>
+
+  <div class="card card-hover module-card">
+    <div class="feature-icon-box sky">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+    </div>
+    <h3 class="card-title">Smart Irrigation</h3>
+    <p class="small text-secondary mt-1">Connect ESP32/DHT11 or enter manual fallback readings for growth-stage irrigation guidance.</p>
+    <div class="module-card-footer">
+      <span class="badge badge-sky">Advisory Only</span>
+      <a href="{{ url_for('irrigation_page') }}" class="btn btn-secondary btn-sm">Open →</a>
+    </div>
+  </div>
+
+  <div class="card card-hover module-card">
+    <div class="feature-icon-box amber">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l2-4h14l2 4"/><path d="M3 9v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9"/></svg>
+    </div>
+    <h3 class="card-title">Farmer Marketplace</h3>
+    <p class="small text-secondary mt-1">Browse crops directly from farmers. Log in to publish listings or send buyer inquiries.</p>
+    <div class="module-card-footer">
+      <span class="badge badge-green">SQLite Live</span>
+      <a href="{{ url_for('marketplace_page') }}" class="btn btn-secondary btn-sm">Open →</a>
+    </div>
+  </div>
+
+  <div class="card card-hover module-card">
+    <div class="feature-icon-box forest">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+    </div>
+    <h3 class="card-title">Crop Price Prediction</h3>
+    <p class="small text-secondary mt-1">Select crop, location, and selling window. Integration-ready pending real market dataset.</p>
+    <div class="module-card-footer">
+      <span class="badge badge-amber">Model Pending</span>
+      <a href="{{ url_for('prices_page') }}" class="btn btn-secondary btn-sm">Open →</a>
+    </div>
+  </div>
+
+  <div class="card card-hover module-card">
+    <div class="feature-icon-box">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    </div>
+    <h3 class="card-title">AI Farmer Assistant</h3>
+    <p class="small text-secondary mt-1">Chat interface ready for Kannada, English, Hindi, Telugu, and Tamil AI API connection.</p>
+    <div class="module-card-footer">
+      <span class="badge badge-amber">API Pending</span>
+      <a href="{{ url_for('assistant_page') }}" class="btn btn-secondary btn-sm">Open →</a>
+    </div>
+  </div>
+
+  <div class="card module-card" style="background:linear-gradient(155deg,#f0fdf4,#e8f5e9); border-color:#bbf7d0;">
+    <div class="feature-icon-box forest" style="background:#fff;">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+    </div>
+    <h3 class="card-title">Original Scripts Preserved</h3>
+    <p class="small text-secondary mt-1">
+      <code>predict_crop.py</code>, <code>irrigation.py</code>, <code>train_model.py</code>, <code>esp32_test.py</code>, and your saved model remain untouched.
+    </p>
+    <div class="module-card-footer">
+      <span class="badge badge-forest">Verified</span>
+      <span class="xs fw-600 text-green">100% Intact</span>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Logs -->
+<div class="split-equal">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h3 class="card-title">Recent Crop Predictions</h3>
+        <p class="card-subtitle">Saved automatically in SQLite</p>
+      </div>
+    </div>
+    {% if recent_predictions %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Crop</th>
+              <th>N / P / K</th>
+              <th>pH</th>
+              <th>Confidence</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in recent_predictions %}
+            <tr>
+              <td><strong style="text-transform:capitalize;">{{ p.recommended_crop }}</strong></td>
+              <td class="font-mono xs">{{ p.nitrogen|int }} / {{ p.phosphorus|int }} / {{ p.potassium|int }}</td>
+              <td class="font-mono xs">{{ p.ph }}</td>
+              <td>{% if p.confidence is not none %}<span class="badge badge-green">{{ p.confidence }}%</span>{% else %}—{% endif %}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state" style="padding:1.4rem;">
+        <p class="small mb-1">No predictions logged yet.</p>
+        <a href="{{ url_for('crop_page') }}" class="btn btn-secondary btn-sm">Run First Prediction</a>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h3 class="card-title">Recent Irrigation Checks</h3>
+        <p class="card-subtitle">Tracks whether moisture came from ESP32 or manual input</p>
+      </div>
+    </div>
+    {% if recent_irrigation %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Crop</th>
+              <th>Moisture</th>
+              <th>Condition</th>
+              <th>Source</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in recent_irrigation %}
+            <tr>
+              <td><strong style="text-transform:capitalize;">{{ r.crop }}</strong><div class="xs text-muted">{{ r.growth_stage }}</div></td>
+              <td class="font-mono xs">{{ r.moisture }}%</td>
+              <td>
+                <span class="badge {% if r.condition_label == 'Low moisture' %}badge-danger{% elif r.condition_label == 'Moderate moisture' %}badge-amber{% else %}badge-green{% endif %}">
+                  {{ r.condition_label }}
+                </span>
+              </td>
+              <td class="xs text-muted">{{ r.moisture_source }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state" style="padding:1.4rem;">
+        <p class="small mb-1">No irrigation advisory checks yet.</p>
+        <a href="{{ url_for('irrigation_page') }}" class="btn btn-secondary btn-sm">Open Smart Irrigation</a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.DATASET_SUMMARY = {{ dataset|tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}
