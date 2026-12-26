@@ -1,3 +1,4 @@
+
 """
 AgriSense – AI-Based Smart Agriculture System (Flask Web Backend)
 -----------------------------------------------------------------
@@ -5,11 +6,10 @@ Run with:
     python app.py
 
 Then open http://127.0.0.1:5000 in your browser.
-Existing CLI files (irrigation.py, predict_crop.py, train_model.py,
-esp32_test.py) remain completely untouched and fully functional.
 """
 
 import os
+import hmac
 from functools import wraps
 
 from flask import (
@@ -32,11 +32,12 @@ from irrigation_service import (
 )
 
 app = Flask(__name__)
+
 secret_key = os.environ.get("AGRISENSE_SECRET_KEY")
 if not secret_key:
     raise RuntimeError("Please set AGRISENSE_SECRET_KEY before starting AgriSense.")
+
 app.secret_key = secret_key
-# Ensure SQLite database and tables exist on startup
 database.init_db()
 
 
@@ -80,14 +81,18 @@ def _parse_float(data, key, minimum=None, maximum=None, required=True):
         if not required:
             return None, None
         return None, f"{key} is required."
+
     try:
         val = float(raw)
     except (ValueError, TypeError):
         return None, f"{key} must be a valid number."
+
     if minimum is not None and val < minimum:
         return None, f"{key} must be at least {minimum}."
+
     if maximum is not None and val > maximum:
         return None, f"{key} must be at most {maximum}."
+
     return val, None
 
 
@@ -99,6 +104,7 @@ def _parse_float(data, key, minimum=None, maximum=None, required=True):
 def welcome():
     dataset = get_dataset_summary()
     counts = database.get_dashboard_counts()
+
     return render_template(
         "welcome.html",
         dataset=dataset,
@@ -117,11 +123,13 @@ def continue_as_guest():
 def auth_page():
     mode = request.args.get("mode", "login")
     next_url = request.args.get("next", url_for("dashboard"))
+
     if mode not in ("login", "register"):
         mode = "login"
-    # Only allow safe relative redirects
+
     if not next_url.startswith("/"):
         next_url = url_for("dashboard")
+
     return render_template("auth.html", mode=mode, next_url=next_url)
 
 
@@ -133,6 +141,7 @@ def dashboard():
     recent_predictions = database.get_recent_predictions(limit=5)
     recent_irrigation = database.get_recent_irrigation_logs(limit=5)
     serial_ports = list_serial_ports()
+
     return render_template(
         "dashboard.html",
         active_page="dashboard",
@@ -149,6 +158,7 @@ def dashboard():
 def crop_page():
     dataset = get_dataset_summary()
     recent_predictions = database.get_recent_predictions(limit=6)
+
     return render_template(
         "crop.html",
         active_page="crop",
@@ -162,6 +172,7 @@ def irrigation_page():
     metadata = get_irrigation_metadata()
     latest_sensor = database.get_latest_sensor_reading()
     recent_logs = database.get_recent_irrigation_logs(limit=6)
+
     return render_template(
         "irrigation.html",
         active_page="irrigation",
@@ -174,17 +185,30 @@ def irrigation_page():
 @app.route("/marketplace")
 def marketplace_page():
     user = get_current_user()
+
     listings = database.get_listings(
         status="available",
         include_contact=(user is not None),
     )
+
     my_listings = []
     received_inquiries = []
     sent_inquiries = []
+
     if user:
-        all_listings = database.get_listings(status="all", include_contact=True)
-        my_listings = [item for item in all_listings if item["user_id"] == user["id"]]
-        received_inquiries, sent_inquiries = database.get_inquiries_for_user(user["id"])
+        all_listings = database.get_listings(
+            status="all",
+            include_contact=True,
+        )
+
+        my_listings = [
+            item for item in all_listings
+            if item["user_id"] == user["id"]
+        ]
+
+        received_inquiries, sent_inquiries = (
+            database.get_inquiries_for_user(user["id"])
+        )
 
     return render_template(
         "marketplace.html",
@@ -199,6 +223,7 @@ def marketplace_page():
 @app.route("/price-prediction")
 def prices_page():
     dataset = get_dataset_summary()
+
     return render_template(
         "prices.html",
         active_page="prices",
@@ -209,6 +234,7 @@ def prices_page():
 @app.route("/assistant")
 def assistant_page():
     dataset = get_dataset_summary()
+
     return render_template(
         "assistant.html",
         active_page="assistant",
@@ -223,6 +249,7 @@ def assistant_page():
 @app.route("/api/auth/register", methods=["POST"])
 def api_register():
     data = request.get_json(silent=True) or request.form
+
     user, error = database.create_user(
         full_name=data.get("full_name", ""),
         email=data.get("email", ""),
@@ -231,39 +258,51 @@ def api_register():
         phone=data.get("phone", ""),
         location=data.get("location", ""),
     )
+
     if error:
         return jsonify({"success": False, "error": error}), 400
 
     session["user_id"] = user["id"]
     session["is_guest"] = False
+
     return jsonify({"success": True, "user": user})
 
 
 @app.route("/api/auth/login", methods=["POST"])
 def api_login():
     data = request.get_json(silent=True) or request.form
+
     email = data.get("email", "")
     password = data.get("password", "")
+
     user = database.authenticate_user(email, password)
+
     if not user:
-        return jsonify({"success": False, "error": "Invalid email or password."}), 401
+        return jsonify({
+            "success": False,
+            "error": "Invalid email or password."
+        }), 401
 
     session["user_id"] = user["id"]
     session["is_guest"] = False
+
     return jsonify({"success": True, "user": user})
 
 
 @app.route("/api/auth/logout", methods=["POST", "GET"])
 def api_logout():
     session.clear()
+
     if request.method == "GET":
         return redirect(url_for("welcome"))
+
     return jsonify({"success": True})
 
 
 @app.route("/api/auth/me")
 def api_me():
     user = get_current_user()
+
     return jsonify({
         "authenticated": user is not None,
         "user": user,
@@ -276,7 +315,10 @@ def api_me():
 
 @app.route("/api/dataset-summary")
 def api_dataset_summary():
-    return jsonify({"success": True, "data": get_dataset_summary()})
+    return jsonify({
+        "success": True,
+        "data": get_dataset_summary()
+    })
 
 
 @app.route("/api/predict-crop", methods=["POST"])
@@ -294,10 +336,21 @@ def api_predict_crop():
     }
 
     values = {}
+
     for key, (low, high) in bounds.items():
-        val, err = _parse_float(data, key, minimum=low, maximum=high)
+        val, err = _parse_float(
+            data,
+            key,
+            minimum=low,
+            maximum=high,
+        )
+
         if err:
-            return jsonify({"success": False, "error": err}), 400
+            return jsonify({
+                "success": False,
+                "error": err
+            }), 400
+
         values[key] = val
 
     try:
@@ -310,13 +363,17 @@ def api_predict_crop():
             values["ph"],
             values["rainfall"],
         )
+
     except Exception as exc:
         return jsonify({
             "success": False,
             "error": f"Prediction failed while running crop_model.pkl: {exc}",
         }), 500
 
-    input_note = str(data.get("input_note", "Manual / Lab input")).strip()[:120]
+    input_note = str(
+        data.get("input_note", "Manual / Lab input")
+    ).strip()[:120]
+
     database.log_prediction(
         user_id=session.get("user_id"),
         payload=values,
@@ -326,7 +383,11 @@ def api_predict_crop():
     )
 
     result["inputs"] = values
-    return jsonify({"success": True, "result": result})
+
+    return jsonify({
+        "success": True,
+        "result": result
+    })
 
 
 # ==========================================
@@ -335,17 +396,26 @@ def api_predict_crop():
 
 @app.route("/api/irrigation/metadata")
 def api_irrigation_metadata():
-    return jsonify({"success": True, "data": get_irrigation_metadata()})
+    return jsonify({
+        "success": True,
+        "data": get_irrigation_metadata()
+    })
 
 
 @app.route("/api/irrigation/ports")
 def api_irrigation_ports():
-    return jsonify({"success": True, "ports": list_serial_ports()})
+    return jsonify({
+        "success": True,
+        "ports": list_serial_ports()
+    })
 
 
+# Existing local ESP32 serial-reading endpoint.
+# This works only when Flask runs on the same computer as the ESP32.
 @app.route("/api/irrigation/read-esp32", methods=["POST"])
 def api_read_esp32():
     data = request.get_json(silent=True) or {}
+
     port = str(data.get("port", "COM5")).strip() or "COM5"
     baudrate = int(data.get("baudrate", 115200))
     timeout = min(max(int(data.get("timeout", 15)), 5), 35)
@@ -365,6 +435,110 @@ def api_read_esp32():
     return jsonify(reading), 503
 
 
+# NEW: Receive real ESP32 readings from the laptop bridge.
+@app.route("/api/sensors/ingest", methods=["POST"])
+def api_sensor_ingest():
+    expected_token = os.environ.get("ESP32_INGEST_TOKEN", "")
+    supplied_token = request.headers.get("X-ESP32-TOKEN", "")
+
+    if (
+        not expected_token
+        or not hmac.compare_digest(supplied_token, expected_token)
+    ):
+        return jsonify({
+            "success": False,
+            "error": "Unauthorized sensor upload."
+        }), 401
+
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+        return jsonify({
+            "success": False,
+            "error": "A JSON reading is required."
+        }), 400
+
+    moisture, error = _parse_float(
+        data, "moisture", minimum=0, maximum=100
+    )
+    if error:
+        return jsonify({"success": False, "error": error}), 400
+
+    temperature, error = _parse_float(
+        data, "temperature", minimum=-10, maximum=60
+    )
+    if error:
+        return jsonify({"success": False, "error": error}), 400
+
+    humidity, error = _parse_float(
+        data, "humidity", minimum=0, maximum=100
+    )
+    if error:
+        return jsonify({"success": False, "error": error}), 400
+
+    raw_value = data.get("raw_value")
+
+    if raw_value not in (None, ""):
+        try:
+            raw_value = int(raw_value)
+            if raw_value < 0 or raw_value > 65535:
+                raise ValueError
+        except (ValueError, TypeError):
+            return jsonify({
+                "success": False,
+                "error": "Invalid raw sensor value."
+            }), 400
+    else:
+        raw_value = None
+
+    reading = {
+        "port": "ESP32 via laptop",
+        "moisture": moisture,
+        "raw_value": raw_value,
+        "temperature": temperature,
+        "humidity": humidity,
+        "moisture_samples": 1,
+        "temp_samples": 1,
+        "humidity_samples": 1,
+    }
+
+    try:
+        database.log_sensor_reading(reading)
+    except Exception:
+        app.logger.exception("Failed to save incoming ESP32 reading.")
+
+        return jsonify({
+            "success": False,
+            "error": "Could not save sensor reading to the database."
+        }), 500
+
+    return jsonify({
+        "success": True,
+        "message": "Live ESP32 reading saved successfully.",
+        "reading": reading,
+    }), 201
+
+
+# NEW: Retrieve the most recently saved sensor reading.
+@app.route("/api/sensors/latest")
+def api_sensors_latest():
+    try:
+        reading = database.get_latest_sensor_reading()
+
+        return jsonify({
+            "success": True,
+            "reading": reading,
+        })
+
+    except Exception:
+        app.logger.exception("Could not retrieve latest sensor reading.")
+
+        return jsonify({
+            "success": False,
+            "error": "Could not retrieve the latest sensor reading."
+        }), 500
+
+
 @app.route("/api/irrigation/analyze", methods=["POST"])
 def api_irrigation_analyze():
     data = request.get_json(silent=True) or {}
@@ -373,23 +547,40 @@ def api_irrigation_analyze():
     soil_type = data.get("soil_type", "")
     growth_stage = data.get("growth_stage", "")
 
-    moisture, err = _parse_float(data, "moisture", minimum=0, maximum=100)
+    moisture, err = _parse_float(
+        data, "moisture", minimum=0, maximum=100
+    )
     if err:
         return jsonify({"success": False, "error": err}), 400
 
-    rainfall, err = _parse_float(data, "rainfall", minimum=0, maximum=1000)
+    rainfall, err = _parse_float(
+        data, "rainfall", minimum=0, maximum=1000
+    )
     if err:
         return jsonify({"success": False, "error": err}), 400
 
-    temperature, err = _parse_float(data, "temperature", minimum=-10, maximum=60, required=False)
+    temperature, err = _parse_float(
+        data,
+        "temperature",
+        minimum=-10,
+        maximum=60,
+        required=False,
+    )
     if err:
         return jsonify({"success": False, "error": err}), 400
 
-    humidity, err = _parse_float(data, "humidity", minimum=0, maximum=100, required=False)
+    humidity, err = _parse_float(
+        data,
+        "humidity",
+        minimum=0,
+        maximum=100,
+        required=False,
+    )
     if err:
         return jsonify({"success": False, "error": err}), 400
 
     raw_val = data.get("raw_sensor_value")
+
     try:
         raw_val = int(raw_val) if raw_val not in (None, "") else None
     except (ValueError, TypeError):
@@ -403,35 +594,52 @@ def api_irrigation_analyze():
         rainfall=rainfall,
         temperature=temperature,
         humidity=humidity,
-        moisture_source=str(data.get("moisture_source", "Manual input")).strip()[:60],
-        temperature_source=str(data.get("temperature_source", "Manual input")).strip()[:60],
-        humidity_source=str(data.get("humidity_source", "Manual input")).strip()[:60],
+        moisture_source=str(
+            data.get("moisture_source", "Manual input")
+        ).strip()[:60],
+        temperature_source=str(
+            data.get("temperature_source", "Manual input")
+        ).strip()[:60],
+        humidity_source=str(
+            data.get("humidity_source", "Manual input")
+        ).strip()[:60],
         raw_sensor_value=raw_val,
     )
+
     if error:
         return jsonify({"success": False, "error": error}), 400
 
     database.log_irrigation_check(session.get("user_id"), result)
-    return jsonify({"success": True, "result": result})
+
+    return jsonify({
+        "success": True,
+        "result": result
+    })
 
 
 # ==========================================
-# FARMER MARKETPLACE API (SQLite-backed)
+# FARMER MARKETPLACE API
 # ==========================================
 
 @app.route("/api/marketplace/listings", methods=["GET"])
 def api_get_listings():
     user = get_current_user()
+
     search = request.args.get("search", "")
     category = request.args.get("category", "all")
     status = request.args.get("status", "available")
+
     listings = database.get_listings(
         search=search,
         category=category,
         status=status,
         include_contact=(user is not None),
     )
-    return jsonify({"success": True, "listings": listings})
+
+    return jsonify({
+        "success": True,
+        "listings": listings
+    })
 
 
 @app.route("/api/marketplace/listings", methods=["POST"])
@@ -446,13 +654,20 @@ def api_create_listing():
     price_unit = str(data.get("price_unit", f"per {unit}")).strip()
 
     if not crop_name or not location:
-        return jsonify({"success": False, "error": "Crop name and location are required."}), 400
+        return jsonify({
+            "success": False,
+            "error": "Crop name and location are required."
+        }), 400
 
-    quantity, err = _parse_float(data, "quantity", minimum=0.1)
+    quantity, err = _parse_float(
+        data, "quantity", minimum=0.1
+    )
     if err:
         return jsonify({"success": False, "error": err}), 400
 
-    expected_price, err = _parse_float(data, "expected_price", minimum=1)
+    expected_price, err = _parse_float(
+        data, "expected_price", minimum=1
+    )
     if err:
         return jsonify({"success": False, "error": err}), 400
 
@@ -472,7 +687,11 @@ def api_create_listing():
             "contact_phone": str(data.get("contact_phone", "")).strip()[:30],
         },
     )
-    return jsonify({"success": True, "id": listing_id}), 201
+
+    return jsonify({
+        "success": True,
+        "id": listing_id
+    }), 201
 
 
 @app.route("/api/marketplace/listings/<int:listing_id>/status", methods=["PATCH"])
@@ -480,18 +699,36 @@ def api_create_listing():
 def api_update_listing_status(listing_id):
     data = request.get_json(silent=True) or {}
     new_status = data.get("status", "")
-    changed = database.update_listing_status(listing_id, session["user_id"], new_status)
+
+    changed = database.update_listing_status(
+        listing_id,
+        session["user_id"],
+        new_status,
+    )
+
     if not changed:
-        return jsonify({"success": False, "error": "Listing not found or unauthorized."}), 404
+        return jsonify({
+            "success": False,
+            "error": "Listing not found or unauthorized."
+        }), 404
+
     return jsonify({"success": True})
 
 
 @app.route("/api/marketplace/listings/<int:listing_id>", methods=["DELETE"])
 @login_required_api
 def api_delete_listing(listing_id):
-    deleted = database.delete_listing(listing_id, session["user_id"])
+    deleted = database.delete_listing(
+        listing_id,
+        session["user_id"],
+    )
+
     if not deleted:
-        return jsonify({"success": False, "error": "Listing not found or unauthorized."}), 404
+        return jsonify({
+            "success": False,
+            "error": "Listing not found or unauthorized."
+        }), 404
+
     return jsonify({"success": True})
 
 
@@ -499,11 +736,21 @@ def api_delete_listing(listing_id):
 @login_required_api
 def api_create_inquiry(listing_id):
     data = request.get_json(silent=True) or {}
-    message = str(data.get("message", "")).strip()
-    if len(message) < 5:
-        return jsonify({"success": False, "error": "Please enter a short message (at least 5 characters)."}), 400
 
-    offered_price, err = _parse_float(data, "offered_price", minimum=1, required=False)
+    message = str(data.get("message", "")).strip()
+
+    if len(message) < 5:
+        return jsonify({
+            "success": False,
+            "error": "Please enter a short message (at least 5 characters)."
+        }), 400
+
+    offered_price, err = _parse_float(
+        data,
+        "offered_price",
+        minimum=1,
+        required=False,
+    )
     if err:
         return jsonify({"success": False, "error": err}), 400
 
@@ -514,20 +761,35 @@ def api_create_inquiry(listing_id):
         offered_price=offered_price,
         buyer_phone=str(data.get("buyer_phone", "")).strip()[:30],
     )
+
     if error:
-        return jsonify({"success": False, "error": error}), 400
-    return jsonify({"success": True, "id": inquiry_id}), 201
+        return jsonify({
+            "success": False,
+            "error": error
+        }), 400
+
+    return jsonify({
+        "success": True,
+        "id": inquiry_id
+    }), 201
 
 
 @app.route("/api/marketplace/inquiries", methods=["GET"])
 @login_required_api
 def api_get_inquiries():
-    received, sent = database.get_inquiries_for_user(session["user_id"])
-    return jsonify({"success": True, "received": received, "sent": sent})
+    received, sent = database.get_inquiries_for_user(
+        session["user_id"]
+    )
+
+    return jsonify({
+        "success": True,
+        "received": received,
+        "sent": sent,
+    })
 
 
 # ==========================================
-# MULTILINGUAL ASSISTANT (HONEST LOCAL GUIDE)
+# MULTILINGUAL ASSISTANT
 # ==========================================
 
 ASSISTANT_RESPONSES = {
@@ -661,25 +923,43 @@ ASSISTANT_RESPONSES = {
 @app.route("/api/assistant/reply", methods=["POST"])
 def api_assistant_reply():
     data = request.get_json(silent=True) or {}
+
     message = str(data.get("message", "")).strip().lower()
     lang = str(data.get("language", "en")).strip().lower()
+
     if lang not in ASSISTANT_RESPONSES:
         lang = "en"
 
     pack = ASSISTANT_RESPONSES[lang]
 
-    if any(k in message for k in ("crop", "recommend", "npk", "soil", "ph", "ಬೆಳೆ", "फसल", "పంట", "பயிர்")):
+    if any(k in message for k in (
+        "crop", "recommend", "npk", "soil", "ph",
+        "ಬೆಳೆ", "फसल", "పంట", "பயிர்"
+    )):
         reply = pack["crop"]
         topic = "crop"
-    elif any(k in message for k in ("water", "irrigat", "moisture", "esp32", "dht", "pump", "ನೀರಾ", "ತೇವ", "सिंचाई", "నీటి", "நீர்")):
+
+    elif any(k in message for k in (
+        "water", "irrigat", "moisture", "esp32", "dht", "pump",
+        "ನೀರಾ", "ತೇವ", "सिंचाई", "నీటి", "நீர்"
+    )):
         reply = pack["irrigation"]
         topic = "irrigation"
-    elif any(k in message for k in ("price", "market rate", "mandi", "ಬೆಲೆ", "कीमत", "भाव", "ధర", "விலை")):
+
+    elif any(k in message for k in (
+        "price", "market rate", "mandi", "ಬೆಲೆ",
+        "कीमत", "भाव", "ధర", "விலை"
+    )):
         reply = pack["price"]
         topic = "price"
-    elif any(k in message for k in ("sell", "buy", "listing", "marketplace", "ಮಾರುಕಟ್ಟೆ", "बाज़ार", "మార్కెట్", "சந்தை")):
+
+    elif any(k in message for k in (
+        "sell", "buy", "listing", "marketplace", "ಮಾರುಕಟ್ಟೆ",
+        "बाज़ार", "మార్కెట్", "சந்தை"
+    )):
         reply = pack["market"]
         topic = "marketplace"
+
     else:
         reply = pack["fallback"]
         topic = "general"
@@ -694,9 +974,18 @@ def api_assistant_reply():
     })
 
 
+# ==========================================
+# START APPLICATION
+# ==========================================
+
 if __name__ == "__main__":
     print("\n===========================================")
     print("  AgriSense Web Platform Starting...")
     print("  Open: http://127.0.0.1:5000")
     print("===========================================\n")
-    app.run(host="0.0.0.0", port=5000, debug=False)
+
+    app.run(
+        host="0.0.0.0",
+        port=5000,
+        debug=False,
+    )
