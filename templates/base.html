@@ -1,5 +1,6 @@
+
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ current_language|default('en') }}">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -10,112 +11,331 @@
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
+
+  {% set lang = current_language|default('en') %}
+
+  {% set ui = {
+    'en': {
+      'brand_tag':'Smart Agriculture AI',
+      'workspace':'Workspace',
+      'dashboard':'Dashboard',
+      'core':'Core Intelligence',
+      'crop':'AI Crop Advisor',
+      'irrigation':'Smart Irrigation',
+      'market_support':'Market & Support',
+      'marketplace':'Marketplace',
+      'prices':'Price Prediction',
+      'live':'Live',
+      'assistant':'Farmer Assistant',
+      'account':'Account',
+      'sign_out':'Sign Out',
+      'guest':'Guest Explorer',
+      'read_only':'Read-only marketplace',
+      'sign_in_register':'Sign In / Register',
+      'menu':'Open menu',
+      'language':'Language',
+      'choose_language':'Choose website language',
+      'guest_mode':'Guest Mode',
+      'login':'Login',
+      'agri_workspace':'AgriSense Workspace'
+    },
+    'kn': {
+      'brand_tag':'ಸ್ಮಾರ್ಟ್ ಕೃಷಿ AI',
+      'workspace':'ಕಾರ್ಯಸ್ಥಳ',
+      'dashboard':'ಮುಖ್ಯ ಫಲಕ',
+      'core':'ಮುಖ್ಯ ಬುದ್ಧಿವಂತಿಕೆ',
+      'crop':'AI ಬೆಳೆ ಸಲಹೆಗಾರ',
+      'irrigation':'ಸ್ಮಾರ್ಟ್ ನೀರಾವರಿ',
+      'market_support':'ಮಾರುಕಟ್ಟೆ ಮತ್ತು ಸಹಾಯ',
+      'marketplace':'ಮಾರುಕಟ್ಟೆ',
+      'prices':'ಬೆಲೆ ಮುನ್ಸೂಚನೆ',
+      'live':'ನೇರ',
+      'assistant':'ರೈತ ಸಹಾಯಕ',
+      'account':'ಖಾತೆ',
+      'sign_out':'ಲಾಗ್ ಔಟ್',
+      'guest':'ಅತಿಥಿ ಬಳಕೆದಾರ',
+      'read_only':'ಮಾರುಕಟ್ಟೆ ವೀಕ್ಷಣೆ ಮಾತ್ರ',
+      'sign_in_register':'ಲಾಗಿನ್ / ನೋಂದಣಿ',
+      'menu':'ಮೆನು ತೆರೆಯಿರಿ',
+      'language':'ಭಾಷೆ',
+      'choose_language':'ವೆಬ್‌ಸೈಟ್ ಭಾಷೆ ಆಯ್ಕೆಮಾಡಿ',
+      'guest_mode':'ಅತಿಥಿ ಮೋಡ್',
+      'login':'ಲಾಗಿನ್',
+      'agri_workspace':'ಅಗ್ರಿಸೆನ್ಸ್ ಕಾರ್ಯಸ್ಥಳ'
+    },
+    'hi': {
+      'brand_tag':'स्मार्ट कृषि AI',
+      'workspace':'कार्यस्थल',
+      'dashboard':'डैशबोर्ड',
+      'core':'मुख्य सुविधाएँ',
+      'crop':'AI फसल सलाहकार',
+      'irrigation':'स्मार्ट सिंचाई',
+      'market_support':'बाजार और सहायता',
+      'marketplace':'किसान बाजार',
+      'prices':'कीमत का अनुमान',
+      'live':'लाइव',
+      'assistant':'किसान सहायक',
+      'account':'खाता',
+      'sign_out':'लॉग आउट',
+      'guest':'अतिथि उपयोगकर्ता',
+      'read_only':'केवल बाजार देख सकते हैं',
+      'sign_in_register':'लॉगिन / पंजीकरण',
+      'menu':'मेनू खोलें',
+      'language':'भाषा',
+      'choose_language':'वेबसाइट की भाषा चुनें',
+      'guest_mode':'अतिथि मोड',
+      'login':'लॉगिन',
+      'agri_workspace':'एग्रीसेंस कार्यस्थल'
+    },
+    'te': {
+      'brand_tag':'స్మార్ట్ వ్యవసాయ AI',
+      'workspace':'పని ప్రదేశం',
+      'dashboard':'డాష్‌బోర్డ్',
+      'core':'ప్రధాన సౌకర్యాలు',
+      'crop':'AI పంట సలహాదారు',
+      'irrigation':'స్మార్ట్ నీటిపారుదల',
+      'market_support':'మార్కెట్ మరియు సహాయం',
+      'marketplace':'మార్కెట్',
+      'prices':'ధర అంచనా',
+      'live':'ప్రత్యక్షం',
+      'assistant':'రైతు సహాయకుడు',
+      'account':'ఖాతా',
+      'sign_out':'లాగ్ అవుట్',
+      'guest':'అతిథి వినియోగదారు',
+      'read_only':'మార్కెట్ వీక్షణ మాత్రమే',
+      'sign_in_register':'లాగిన్ / నమోదు',
+      'menu':'మెనూ తెరవండి',
+      'language':'భాష',
+      'choose_language':'వెబ్‌సైట్ భాషను ఎంచుకోండి',
+      'guest_mode':'అతిథి మోడ్',
+      'login':'లాగిన్',
+      'agri_workspace':'అగ్రిసెన్స్ కార్యస్థలం'
+    },
+    'ta': {
+      'brand_tag':'ஸ்மார்ட் விவசாய AI',
+      'workspace':'பணியிடம்',
+      'dashboard':'முகப்புப் பலகை',
+      'core':'முக்கிய அம்சங்கள்',
+      'crop':'AI பயிர் ஆலோசகர்',
+      'irrigation':'ஸ்மார்ட் நீர்ப்பாசனம்',
+      'market_support':'சந்தை மற்றும் உதவி',
+      'marketplace':'சந்தை',
+      'prices':'விலை கணிப்பு',
+      'live':'நேரலை',
+      'assistant':'விவசாயி உதவியாளர்',
+      'account':'கணக்கு',
+      'sign_out':'வெளியேறு',
+      'guest':'விருந்தினர் பயனர்',
+      'read_only':'சந்தையை மட்டும் பார்க்கலாம்',
+      'sign_in_register':'உள்நுழை / பதிவு செய்',
+      'menu':'மெனுவைத் திற',
+      'language':'மொழி',
+      'choose_language':'இணையதள மொழியைத் தேர்ந்தெடுக்கவும்',
+      'guest_mode':'விருந்தினர் முறை',
+      'login':'உள்நுழை',
+      'agri_workspace':'அக்ரிசென்ஸ் பணியிடம்'
+    }
+  } %}
+
+  {% macro t(key) %}
+    {{ ui.get(lang, ui['en']).get(key, ui['en'].get(key, key)) }}
+  {% endmacro %}
+
+  <style>
+    .language-switcher {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-right: 10px;
+    }
+
+    .language-switcher label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted, #64748b);
+    }
+
+    .language-switcher select {
+      padding: 8px 10px;
+      border: 1px solid var(--border, #dce7df);
+      border-radius: 8px;
+      background: white;
+      color: var(--forest, #174b32);
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      max-width: 125px;
+    }
+
+    @media (max-width: 520px) {
+      .language-switcher {
+        margin-right: 5px;
+      }
+
+      .language-switcher label {
+        display: none;
+      }
+
+      .language-switcher select {
+        max-width: 105px;
+        padding: 7px 5px;
+      }
+
+      .topbar-right {
+        gap: 5px;
+      }
+    }
+  </style>
 </head>
+
 <body>
   <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
   <div class="app-shell">
-    <!-- Sidebar -->
+
     <aside class="sidebar" id="sidebar">
+
       <a href="{{ url_for('welcome') }}" class="sidebar-brand">
         <img src="{{ url_for('static', filename='img/agrisense-logo.svg') }}" alt="AgriSense logo" />
         <div>
           <div class="brand-name">AgriSense</div>
-          <div class="brand-tag">Smart Agriculture AI</div>
+          <div class="brand-tag">{{ t('brand_tag') }}</div>
         </div>
       </a>
 
-      <div class="nav-section-label">Workspace</div>
+      <div class="nav-section-label">{{ t('workspace') }}</div>
+
       <a href="{{ url_for('dashboard') }}" class="nav-link {% if active_page == 'dashboard' %}active{% endif %}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>
-        <span>Dashboard</span>
+        <span>{{ t('dashboard') }}</span>
       </a>
 
-      <div class="nav-section-label">Core Intelligence</div>
+      <div class="nav-section-label">{{ t('core') }}</div>
+
       <a href="{{ url_for('crop_page') }}" class="nav-link {% if active_page == 'crop' %}active{% endif %}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/></svg>
-        <span>AI Crop Advisor</span>
+        <span>{{ t('crop') }}</span>
       </a>
 
       <a href="{{ url_for('irrigation_page') }}" class="nav-link {% if active_page == 'irrigation' %}active{% endif %}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
-        <span>Smart Irrigation</span>
+        <span>{{ t('irrigation') }}</span>
       </a>
 
-      <div class="nav-section-label">Market & Support</div>
+      <div class="nav-section-label">{{ t('market_support') }}</div>
+
       <a href="{{ url_for('marketplace_page') }}" class="nav-link {% if active_page == 'marketplace' %}active{% endif %}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l2-4h14l2 4"/><path d="M3 9v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9"/><path d="M9 21V13h6v8"/></svg>
-        <span>Marketplace</span>
+        <span>{{ t('marketplace') }}</span>
       </a>
 
       <a href="{{ url_for('prices_page') }}" class="nav-link {% if active_page == 'prices' %}active{% endif %}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
-        <span>Price Prediction</span>
-        <span class="nav-badge">Live</span>
+        <span>{{ t('prices') }}</span>
+        <span class="nav-badge">{{ t('live') }}</span>
       </a>
 
       <a href="{{ url_for('assistant_page') }}" class="nav-link {% if active_page == 'assistant' %}active{% endif %}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-        <span>Farmer Assistant</span>
-        <span class="nav-badge">UI</span>
+        <span>{{ t('assistant') }}</span>
+        <span class="nav-badge">AI</span>
       </a>
 
       <div class="sidebar-footer">
+
         {% if current_user %}
+
           <div class="user-pill">
             <div class="user-avatar">{{ current_user.full_name[0]|upper }}</div>
             <div class="user-meta">
               <strong>{{ current_user.full_name }}</strong>
-              <span>{{ current_user.role|capitalize }} Account</span>
+              <span>{{ t('account') }}</span>
             </div>
           </div>
+
           <a href="{{ url_for('api_logout') }}" class="nav-link">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-            <span>Sign Out</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7 16 17 21 12 9 12"/></svg>
+            <span>{{ t('sign_out') }}</span>
           </a>
+
         {% else %}
+
           <div class="user-pill">
             <div class="user-avatar" style="background:#b45309;">G</div>
             <div class="user-meta">
-              <strong>Guest Explorer</strong>
-              <span>Read-only marketplace</span>
+              <strong>{{ t('guest') }}</strong>
+              <span>{{ t('read_only') }}</span>
             </div>
           </div>
-          <a href="{{ url_for('auth_page', mode='login', next=request.path) }}" class="btn btn-primary btn-sm btn-block">Sign In / Register</a>
+
+          <a href="{{ url_for('auth_page', mode='login', next=request.path) }}" class="btn btn-primary btn-sm btn-block">{{ t('sign_in_register') }}</a>
+
         {% endif %}
+
       </div>
     </aside>
 
-    <!-- Main Area -->
     <div class="main-area">
+
       <header class="topbar">
+
         <div class="topbar-left">
-          <button class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Open menu">
+          <button class="mobile-menu-btn" id="mobile-menu-btn" aria-label="{{ t('menu') }}">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
           </button>
-          <h2 class="topbar-title">{% block topbar_title %}AgriSense Workspace{% endblock %}</h2>
+
+          <h2 class="topbar-title">{% block topbar_title %}{{ t('agri_workspace') }}{% endblock %}</h2>
         </div>
+
         <div class="topbar-right">
+
+          <form class="language-switcher" method="POST" action="{{ url_for('set_language') }}">
+            <input type="hidden" name="next" value="{{ request.path }}">
+
+            <label for="website-language">{{ t('language') }}</label>
+
+            <select
+              id="website-language"
+              name="language"
+              aria-label="{{ t('choose_language') }}"
+              onchange="this.form.submit()"
+            >
+              {% for code, language_name in language_options.items() %}
+                <option value="{{ code }}" {% if current_language == code %}selected{% endif %}>
+                  {{ language_name }}
+                </option>
+              {% endfor %}
+            </select>
+          </form>
+
           {% if is_guest %}
-            <span class="badge badge-amber"><span class="badge-dot"></span>Guest Mode</span>
-            <a href="{{ url_for('auth_page', mode='login', next=request.path) }}" class="btn btn-secondary btn-sm">Login</a>
+            <span class="badge badge-amber"><span class="badge-dot"></span>{{ t('guest_mode') }}</span>
+            <a href="{{ url_for('auth_page', mode='login', next=request.path) }}" class="btn btn-secondary btn-sm">{{ t('login') }}</a>
           {% else %}
             <span class="badge badge-green"><span class="badge-dot"></span>{{ current_user.role|capitalize }}</span>
           {% endif %}
+
         </div>
       </header>
 
       <main class="page-content">
         {% block content %}{% endblock %}
       </main>
+
     </div>
   </div>
 
   <div id="toast-container" class="toast-container"></div>
+
   <script>
     window.AGRISENSE_USER = {{ current_user|tojson if current_user else 'null' }};
     window.IS_GUEST = {{ 'true' if is_guest else 'false' }};
+    window.AGRISENSE_LANGUAGE = {{ current_language|tojson }};
   </script>
+
   <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+
   {% block scripts %}{% endblock %}
+
 </body>
 </html>

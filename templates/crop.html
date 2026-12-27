@@ -1,14 +1,43 @@
+
 {% extends "base.html" %}
-{% block title %}AI Crop Recommendation — AgriSense{% endblock %}
-{% block topbar_title %}AI Crop Recommendation{% endblock %}
+
+{% set lang = current_language|default('en') %}
+
+{% set words = {
+'en': {
+'title':'AI Crop Recommendation','connected':'Connected to crop prediction model','description':'Uses your trained Random Forest model','lab_title':'Laboratory / Manual Soil Inputs Only','lab_warning':'No physical NPK sensor is connected in this project. Enter actual soil laboratory report values for Nitrogen, Phosphorus, Potassium, and soil pH.',
+'parameters':'Enter Soil & Climate Parameters','features':'All 7 features are passed directly to your existing Random Forest model.','live':'Live ML','nutrients':'Laboratory Soil Nutrients (Not Sensor-Measured)','nitrogen':'Nitrogen (N)','phosphorus':'Phosphorus (P)','potassium':'Potassium (K)','range':'Range','ph':'Soil pH','climate':'Climate & Weather Conditions','temperature':'Temperature (°C)','humidity':'Humidity (%)','rainfall':'Rainfall (mm)','source':'Data Source Note','honest':'For honest record keeping','lab_weather':'Soil Lab Report + Weather Data','manual':'Manual Test / Sample Entry','lab_dht':'Lab NPK + DHT11 Temp/Humidity','predict':'Predict Recommended Crop','clear':'Clear','samples':'Try Sample Test Cases (from dataset ranges):','rice':'Rice-like profile','maize':'Maize-like profile','cotton':'Cotton-like profile','chickpea':'Chickpea-like profile','output':'Recommendation Output','real':'Real Random Forest prediction & probabilities','waiting':'Waiting for your soil inputs','fill':'Fill in the parameters on the left and click','recommended':'Recommended Crop','confidence':'Model Confidence','top3':'Top 3 Model Probabilities','comparison':'Your Input vs Dataset Average','parameter':'Parameter','your_input':'Your Input','crop_avg':'Crop Avg','irrigation':'Check Irrigation Advice for this Crop','history':'Recent Crop Recommendations','logged':'Saved in AgriSense database','crop':'Crop','temp':'Temp','source_col':'Source','none':'No predictions saved yet.'
+},
+'kn': {
+'title':'AI ಬೆಳೆ ಶಿಫಾರಸು','connected':'ಬೆಳೆ ಭವಿಷ್ಯ ಮಾದರಿಗೆ ಸಂಪರ್ಕಿಸಲಾಗಿದೆ','description':'ನಿಮ್ಮ ತರಬೇತಿ ಪಡೆದ Random Forest ಮಾದರಿಯನ್ನು ಬಳಸುತ್ತದೆ','lab_title':'ಪ್ರಯೋಗಾಲಯ / ಕೈಯಾರೆ ಮಣ್ಣಿನ ಮಾಹಿತಿ ಮಾತ್ರ','lab_warning':'ಈ ಯೋಜನೆಯಲ್ಲಿ ಭೌತಿಕ NPK ಸೆನ್ಸರ್ ಸಂಪರ್ಕಗೊಂಡಿಲ್ಲ. ಸಾರಜನಕ, ರಂಜಕ, ಪೊಟ್ಯಾಸಿಯಂ ಮತ್ತು ಮಣ್ಣಿನ pH ಗಾಗಿ ನಿಜವಾದ ಪ್ರಯೋಗಾಲಯ ವರದಿಯ ಮೌಲ್ಯಗಳನ್ನು ನಮೂದಿಸಿ.',
+'parameters':'ಮಣ್ಣಿನ ಮತ್ತು ಹವಾಮಾನ ವಿವರಗಳನ್ನು ನಮೂದಿಸಿ','features':'ಎಲ್ಲಾ 7 ಅಂಶಗಳನ್ನು ನಿಮ್ಮ Random Forest ಮಾದರಿಗೆ ನೀಡಲಾಗುತ್ತದೆ.','live':'ನೇರ ML','nutrients':'ಪ್ರಯೋಗಾಲಯದ ಮಣ್ಣಿನ ಪೋಷಕಾಂಶಗಳು (ಸೆನ್ಸರ್ ಅಳತೆಯಲ್ಲ)','nitrogen':'ಸಾರಜನಕ (N)','phosphorus':'ರಂಜಕ (P)','potassium':'ಪೊಟ್ಯಾಸಿಯಂ (K)','range':'ವ್ಯಾಪ್ತಿ','ph':'ಮಣ್ಣಿನ pH','climate':'ಹವಾಮಾನ ಪರಿಸ್ಥಿತಿಗಳು','temperature':'ತಾಪಮಾನ (°C)','humidity':'ಆರ್ದ್ರತೆ (%)','rainfall':'ಮಳೆ (mm)','source':'ಮಾಹಿತಿಯ ಮೂಲ','honest':'ನಿಖರ ದಾಖಲೆಗಾಗಿ','lab_weather':'ಮಣ್ಣಿನ ಪ್ರಯೋಗಾಲಯ ವರದಿ + ಹವಾಮಾನ ಮಾಹಿತಿ','manual':'ಕೈಯಾರೆ ಪರೀಕ್ಷೆ / ಮಾದರಿ ನಮೂದು','lab_dht':'ಪ್ರಯೋಗಾಲಯ NPK + DHT11 ತಾಪಮಾನ/ಆರ್ದ್ರತೆ','predict':'ಶಿಫಾರಸು ಮಾಡಿದ ಬೆಳೆಯನ್ನು ಊಹಿಸಿ','clear':'ಅಳಿಸಿ','samples':'ಮಾದರಿ ಪರೀಕ್ಷೆಗಳನ್ನು ಪ್ರಯತ್ನಿಸಿ:','rice':'ಭತ್ತದ ಮಾದರಿ','maize':'ಮೆಕ್ಕೆಜೋಳದ ಮಾದರಿ','cotton':'ಹತ್ತಿಯ ಮಾದರಿ','chickpea':'ಕಡಲೆ ಮಾದರಿ','output':'ಶಿಫಾರಸು ಫಲಿತಾಂಶ','real':'ನೈಜ Random Forest ಊಹೆ ಮತ್ತು ಸಂಭವನೀಯತೆಗಳು','waiting':'ನಿಮ್ಮ ಮಣ್ಣಿನ ಮಾಹಿತಿಗಾಗಿ ಕಾಯಲಾಗುತ್ತಿದೆ','fill':'ಎಡಭಾಗದಲ್ಲಿರುವ ವಿವರಗಳನ್ನು ಭರ್ತಿ ಮಾಡಿ ಮತ್ತು ಕ್ಲಿಕ್ ಮಾಡಿ','recommended':'ಶಿಫಾರಸು ಮಾಡಿದ ಬೆಳೆ','confidence':'ಮಾದರಿಯ ವಿಶ್ವಾಸಾರ್ಹತೆ','top3':'ಮಾದರಿಯ ಪ್ರಮುಖ 3 ಸಂಭವನೀಯತೆಗಳು','comparison':'ನಿಮ್ಮ ಮಾಹಿತಿ ಮತ್ತು ಡೇಟಾಸೆಟ್ ಸರಾಸರಿ ಹೋಲಿಕೆ','parameter':'ಅಂಶ','your_input':'ನಿಮ್ಮ ಮಾಹಿತಿ','crop_avg':'ಬೆಳೆ ಸರಾಸರಿ','irrigation':'ಈ ಬೆಳೆಗೆ ನೀರಾವರಿ ಸಲಹೆ ನೋಡಿ','history':'ಇತ್ತೀಚಿನ ಬೆಳೆ ಶಿಫಾರಸುಗಳು','logged':'AgriSense ಡೇಟಾಬೇಸ್‌ನಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ','crop':'ಬೆಳೆ','temp':'ತಾಪಮಾನ','source_col':'ಮೂಲ','none':'ಇನ್ನೂ ಯಾವುದೇ ಊಹೆಗಳನ್ನು ಉಳಿಸಲಾಗಿಲ್ಲ.'
+},
+'hi': {
+'title':'AI फसल की सिफारिश','connected':'फसल पूर्वानुमान मॉडल से जुड़ा है','description':'आपके प्रशिक्षित Random Forest मॉडल का उपयोग करता है','lab_title':'केवल प्रयोगशाला / मैन्युअल मिट्टी का डेटा','lab_warning':'इस परियोजना में कोई भौतिक NPK सेंसर जुड़ा नहीं है। नाइट्रोजन, फॉस्फोरस, पोटैशियम और मिट्टी के pH के लिए वास्तविक प्रयोगशाला रिपोर्ट के मान दर्ज करें।',
+'parameters':'मिट्टी और जलवायु का विवरण दर्ज करें','features':'सभी 7 विशेषताएँ आपके Random Forest मॉडल को दी जाती हैं।','live':'लाइव ML','nutrients':'प्रयोगशाला मिट्टी के पोषक तत्व (सेंसर से मापे नहीं गए)','nitrogen':'नाइट्रोजन (N)','phosphorus':'फॉस्फोरस (P)','potassium':'पोटैशियम (K)','range':'सीमा','ph':'मिट्टी का pH','climate':'जलवायु और मौसम की स्थिति','temperature':'तापमान (°C)','humidity':'आर्द्रता (%)','rainfall':'वर्षा (mm)','source':'डेटा का स्रोत','honest':'सही रिकॉर्ड रखने के लिए','lab_weather':'मिट्टी की लैब रिपोर्ट + मौसम डेटा','manual':'मैन्युअल परीक्षण / नमूना प्रविष्टि','lab_dht':'लैब NPK + DHT11 तापमान/आर्द्रता','predict':'अनुशंसित फसल का अनुमान लगाएँ','clear':'साफ़ करें','samples':'नमूना परीक्षण आज़माएँ:','rice':'धान जैसा प्रोफ़ाइल','maize':'मक्का जैसा प्रोफ़ाइल','cotton':'कपास जैसा प्रोफ़ाइल','chickpea':'चना जैसा प्रोफ़ाइल','output':'सिफारिश का परिणाम','real':'वास्तविक Random Forest अनुमान और संभावनाएँ','waiting':'आपकी मिट्टी की जानकारी की प्रतीक्षा है','fill':'बाईं ओर विवरण भरें और क्लिक करें','recommended':'अनुशंसित फसल','confidence':'मॉडल का विश्वास स्तर','top3':'मॉडल की शीर्ष 3 संभावनाएँ','comparison':'आपका डेटा बनाम डेटासेट औसत','parameter':'पैरामीटर','your_input':'आपका डेटा','crop_avg':'फसल औसत','irrigation':'इस फसल के लिए सिंचाई सलाह देखें','history':'हाल की फसल सिफारिशें','logged':'AgriSense डेटाबेस में सहेजा गया','crop':'फसल','temp':'तापमान','source_col':'स्रोत','none':'अभी तक कोई अनुमान सहेजा नहीं गया है।'
+},
+'te': {
+'title':'AI పంట సిఫార్సు','connected':'పంట అంచనా నమూనాకు అనుసంధానించబడింది','description':'మీ శిక్షణ పొందిన Random Forest నమూనాను ఉపయోగిస్తుంది','lab_title':'ప్రయోగశాల / మాన్యువల్ నేల సమాచారం మాత్రమే','lab_warning':'ఈ ప్రాజెక్ట్‌లో భౌతిక NPK సెన్సార్ అనుసంధానించబడలేదు. నైట్రోజన్, ఫాస్ఫరస్, పొటాషియం మరియు నేల pH కోసం నిజమైన ప్రయోగశాల నివేదిక విలువలను నమోదు చేయండి.',
+'parameters':'నేల మరియు వాతావరణ వివరాలను నమోదు చేయండి','features':'మొత్తం 7 అంశాలు మీ Random Forest నమూనాకు అందించబడతాయి.','live':'లైవ్ ML','nutrients':'ప్రయోగశాల నేల పోషకాలు (సెన్సార్ కొలతలు కావు)','nitrogen':'నైట్రోజన్ (N)','phosphorus':'ఫాస్ఫరస్ (P)','potassium':'పొటాషియం (K)','range':'పరిధి','ph':'నేల pH','climate':'వాతావరణ పరిస్థితులు','temperature':'ఉష్ణోగ్రత (°C)','humidity':'తేమ (%)','rainfall':'వర్షపాతం (mm)','source':'డేటా మూలం','honest':'సరైన రికార్డు కోసం','lab_weather':'నేల ల్యాబ్ నివేదిక + వాతావరణ డేటా','manual':'మాన్యువల్ పరీక్ష / నమూనా నమోదు','lab_dht':'ల్యాబ్ NPK + DHT11 ఉష్ణోగ్రత/తేమ','predict':'సిఫార్సు చేసిన పంటను అంచనా వేయండి','clear':'తొలగించండి','samples':'నమూనా పరీక్షలను ప్రయత్నించండి:','rice':'వరి నమూనా','maize':'మొక్కజొన్న నమూనా','cotton':'పత్తి నమూనా','chickpea':'శనగ నమూనా','output':'సిఫార్సు ఫలితం','real':'నిజమైన Random Forest అంచనా మరియు సంభావ్యతలు','waiting':'మీ నేల వివరాల కోసం వేచి ఉంది','fill':'ఎడమవైపు వివరాలను నమోదు చేసి క్లిక్ చేయండి','recommended':'సిఫార్సు చేసిన పంట','confidence':'మోడల్ విశ్వసనీయత','top3':'మోడల్ టాప్ 3 సంభావ్యతలు','comparison':'మీ సమాచారం మరియు డేటాసెట్ సగటు పోలిక','parameter':'పరామితి','your_input':'మీ సమాచారం','crop_avg':'పంట సగటు','irrigation':'ఈ పంటకు నీటిపారుదల సలహా చూడండి','history':'ఇటీవలి పంట సిఫార్సులు','logged':'AgriSense డేటాబేస్‌లో భద్రపరచబడింది','crop':'పంట','temp':'ఉష్ణోగ్రత','source_col':'మూలం','none':'ఇంకా ఎలాంటి అంచనాలు భద్రపరచబడలేదు.'
+},
+'ta': {
+'title':'AI பயிர் பரிந்துரை','connected':'பயிர் கணிப்பு மாதிரியுடன் இணைக்கப்பட்டுள்ளது','description':'பயிற்சி பெற்ற Random Forest மாதிரியைப் பயன்படுத்துகிறது','lab_title':'ஆய்வக / கைமுறை மண் தகவல்கள் மட்டும்','lab_warning':'இந்தத் திட்டத்தில் நேரடி NPK சென்சார் இணைக்கப்படவில்லை. நைட்ரஜன், பாஸ்பரஸ், பொட்டாசியம் மற்றும் மண் pH ஆகியவற்றிற்கு உண்மையான ஆய்வக அறிக்கை மதிப்புகளை உள்ளிடவும்.',
+'parameters':'மண் மற்றும் காலநிலை விவரங்களை உள்ளிடவும்','features':'அனைத்து 7 அம்சங்களும் உங்கள் Random Forest மாதிரிக்கு வழங்கப்படும்.','live':'நேரடி ML','nutrients':'ஆய்வக மண் ஊட்டச்சத்துகள் (சென்சார் அளவீடு அல்ல)','nitrogen':'நைட்ரஜன் (N)','phosphorus':'பாஸ்பரஸ் (P)','potassium':'பொட்டாசியம் (K)','range':'வரம்பு','ph':'மண் pH','climate':'காலநிலை மற்றும் வானிலை நிலைகள்','temperature':'வெப்பநிலை (°C)','humidity':'ஈரப்பதம் (%)','rainfall':'மழைப்பொழிவு (mm)','source':'தரவு மூலம்','honest':'சரியான பதிவுக்காக','lab_weather':'மண் ஆய்வக அறிக்கை + வானிலைத் தரவு','manual':'கைமுறை சோதனை / மாதிரி பதிவு','lab_dht':'ஆய்வக NPK + DHT11 வெப்பநிலை/ஈரப்பதம்','predict':'பரிந்துரைக்கப்பட்ட பயிரைக் கணிக்கவும்','clear':'அழிக்கவும்','samples':'மாதிரி சோதனைகளை முயற்சிக்கவும்:','rice':'நெல் மாதிரி','maize':'மக்காச்சோள மாதிரி','cotton':'பருத்தி மாதிரி','chickpea':'கொண்டைக்கடலை மாதிரி','output':'பரிந்துரை முடிவு','real':'உண்மையான Random Forest கணிப்பு மற்றும் நிகழ்தகவுகள்','waiting':'உங்கள் மண் தகவலுக்காக காத்திருக்கிறது','fill':'இடதுபுற விவரங்களை நிரப்பி கிளிக் செய்யவும்','recommended':'பரிந்துரைக்கப்பட்ட பயிர்','confidence':'மாதிரி நம்பகத்தன்மை','top3':'மாதிரியின் முதல் 3 நிகழ்தகவுகள்','comparison':'உங்கள் உள்ளீடு மற்றும் தரவுத்தொகுப்பு சராசரி','parameter':'அளவுரு','your_input':'உங்கள் உள்ளீடு','crop_avg':'பயிர் சராசரி','irrigation':'இந்தப் பயிருக்கான நீர்ப்பாசன ஆலோசனையைப் பார்க்கவும்','history':'சமீபத்திய பயிர் பரிந்துரைகள்','logged':'AgriSense தரவுத்தளத்தில் சேமிக்கப்பட்டது','crop':'பயிர்','temp':'வெப்பநிலை','source_col':'மூலம்','none':'இதுவரை கணிப்புகள் எதுவும் சேமிக்கப்படவில்லை.'
+}
+} %}
+
+{% set w = words.get(lang, words['en']) %}
+
+{% block title %}{{ w.title }} — AgriSense{% endblock %}
+{% block topbar_title %}{{ w.title }}{% endblock %}
 
 {% block content %}
 <div class="page-header">
   <div style="position:relative; z-index:1;">
-    <span class="badge pill-live"><span class="badge-dot"></span>Connected to predict_crop.py</span>
-    <h1>AI Crop Recommendation</h1>
+    <span class="badge pill-live"><span class="badge-dot"></span>{{ w.connected }}</span>
+    <h1>{{ w.title }}</h1>
     <p>
-      Uses your trained Random Forest model (<code>models/crop_model.pkl</code>,
+      {{ w.description }} (<code>models/crop_model.pkl</code>,
       {{ dataset.test_accuracy }}% hold-out accuracy) across {{ dataset.crop_count }} crops.
     </p>
   </div>
@@ -17,65 +46,64 @@
 <div class="callout callout-amber mb-3">
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
   <div>
-    <div class="callout-title">Laboratory / Manual Soil Inputs Only</div>
-    No physical NPK sensor is connected in this project. Enter actual soil laboratory report values for Nitrogen, Phosphorus, Potassium, and soil pH.
+    <div class="callout-title">{{ w.lab_title }}</div>
+    {{ w.lab_warning }}
   </div>
 </div>
 
 <div class="split-asymmetric">
-  <!-- Input Form -->
   <div class="card">
     <div class="card-header">
       <div>
-        <h3 class="card-title">Enter Soil &amp; Climate Parameters</h3>
-        <p class="card-subtitle">All 7 features are passed directly to your existing RandomForestClassifier.</p>
+        <h3 class="card-title">{{ w.parameters }}</h3>
+        <p class="card-subtitle">{{ w.features }}</p>
       </div>
-      <span class="badge badge-green">Live ML</span>
+      <span class="badge badge-green">{{ w.live }}</span>
     </div>
 
     <form id="crop-form">
-      <div class="section-divider">Laboratory Soil Nutrients (Not Sensor-Measured)</div>
+      <div class="section-divider">{{ w.nutrients }}</div>
       <div class="form-grid">
         <div class="form-group">
-          <label for="N">Nitrogen (N) <span class="label-hint">Range {{ dataset.feature_stats.N.min }}–{{ dataset.feature_stats.N.max }}</span></label>
+          <label for="N">{{ w.nitrogen }} <span class="label-hint">{{ w.range }} {{ dataset.feature_stats.N.min }}–{{ dataset.feature_stats.N.max }}</span></label>
           <input type="number" step="any" min="0" max="200" id="N" required placeholder="e.g., 90" />
         </div>
         <div class="form-group">
-          <label for="P">Phosphorus (P) <span class="label-hint">Range {{ dataset.feature_stats.P.min }}–{{ dataset.feature_stats.P.max }}</span></label>
+          <label for="P">{{ w.phosphorus }} <span class="label-hint">{{ w.range }} {{ dataset.feature_stats.P.min }}–{{ dataset.feature_stats.P.max }}</span></label>
           <input type="number" step="any" min="0" max="200" id="P" required placeholder="e.g., 42" />
         </div>
         <div class="form-group">
-          <label for="K">Potassium (K) <span class="label-hint">Range {{ dataset.feature_stats.K.min }}–{{ dataset.feature_stats.K.max }}</span></label>
+          <label for="K">{{ w.potassium }} <span class="label-hint">{{ w.range }} {{ dataset.feature_stats.K.min }}–{{ dataset.feature_stats.K.max }}</span></label>
           <input type="number" step="any" min="0" max="250" id="K" required placeholder="e.g., 43" />
         </div>
         <div class="form-group">
-          <label for="ph">Soil pH <span class="label-hint">0 – 14</span></label>
+          <label for="ph">{{ w.ph }} <span class="label-hint">0 – 14</span></label>
           <input type="number" step="any" min="0" max="14" id="ph" required placeholder="e.g., 6.5" />
         </div>
       </div>
 
-      <div class="section-divider">Climate &amp; Weather Conditions</div>
+      <div class="section-divider">{{ w.climate }}</div>
       <div class="form-grid-3">
         <div class="form-group">
-          <label for="temperature">Temperature (°C)</label>
+          <label for="temperature">{{ w.temperature }}</label>
           <input type="number" step="any" min="-10" max="60" id="temperature" required placeholder="e.g., 24.5" />
         </div>
         <div class="form-group">
-          <label for="humidity">Humidity (%)</label>
+          <label for="humidity">{{ w.humidity }}</label>
           <input type="number" step="any" min="0" max="100" id="humidity" required placeholder="e.g., 82" />
         </div>
         <div class="form-group">
-          <label for="rainfall">Rainfall (mm)</label>
+          <label for="rainfall">{{ w.rainfall }}</label>
           <input type="number" step="any" min="0" max="500" id="rainfall" required placeholder="e.g., 202" />
         </div>
       </div>
 
       <div class="form-group mt-2">
-        <label for="input_note">Data Source Note <span class="label-hint">For honest record keeping</span></label>
+        <label for="input_note">{{ w.source }} <span class="label-hint">{{ w.honest }}</span></label>
         <select id="input_note">
-          <option value="Soil Lab Report + Weather Data">Soil Lab Report + Weather Data</option>
-          <option value="Manual Test / Sample Entry">Manual Test / Sample Entry</option>
-          <option value="Lab NPK + DHT11 Temp/Humidity">Lab NPK + DHT11 Temp/Humidity</option>
+          <option value="Soil Lab Report + Weather Data">{{ w.lab_weather }}</option>
+          <option value="Manual Test / Sample Entry">{{ w.manual }}</option>
+          <option value="Lab NPK + DHT11 Temp/Humidity">{{ w.lab_dht }}</option>
         </select>
       </div>
 
@@ -84,58 +112,57 @@
       <div style="display:flex; gap:0.75rem; margin-top:1.35rem; flex-wrap:wrap;">
         <button type="submit" class="btn btn-primary btn-lg" id="crop-submit">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          Predict Recommended Crop
+          {{ w.predict }}
         </button>
-        <button type="reset" class="btn btn-secondary btn-lg" id="crop-reset">Clear</button>
+        <button type="reset" class="btn btn-secondary btn-lg" id="crop-reset">{{ w.clear }}</button>
       </div>
 
       <div class="mt-3">
-        <div class="xs fw-600 text-muted mb-1">Try Sample Test Cases (from Crop_recommendation.csv ranges):</div>
+        <div class="xs fw-600 text-muted mb-1">{{ w.samples }}</div>
         <div class="chip-row">
-          <button type="button" class="chip sample-btn" data-sample='{"N":90,"P":42,"K":43,"temperature":20.9,"humidity":82,"ph":6.5,"rainfall":203}'>Rice-like profile</button>
-          <button type="button" class="chip sample-btn" data-sample='{"N":75,"P":48,"K":20,"temperature":22.5,"humidity":65,"ph":6.2,"rainfall":85}'>Maize-like profile</button>
-          <button type="button" class="chip sample-btn" data-sample='{"N":120,"P":45,"K":20,"temperature":24,"humidity":80,"ph":7.0,"rainfall":80}'>Cotton-like profile</button>
-          <button type="button" class="chip sample-btn" data-sample='{"N":40,"P":68,"K":80,"temperature":18,"humidity":16,"ph":7.3,"rainfall":75}'>Chickpea-like profile</button>
+          <button type="button" class="chip sample-btn" data-sample='{"N":90,"P":42,"K":43,"temperature":20.9,"humidity":82,"ph":6.5,"rainfall":203}'>{{ w.rice }}</button>
+          <button type="button" class="chip sample-btn" data-sample='{"N":75,"P":48,"K":20,"temperature":22.5,"humidity":65,"ph":6.2,"rainfall":85}'>{{ w.maize }}</button>
+          <button type="button" class="chip sample-btn" data-sample='{"N":120,"P":45,"K":20,"temperature":24,"humidity":80,"ph":7.0,"rainfall":80}'>{{ w.cotton }}</button>
+          <button type="button" class="chip sample-btn" data-sample='{"N":40,"P":68,"K":80,"temperature":18,"humidity":16,"ph":7.3,"rainfall":75}'>{{ w.chickpea }}</button>
         </div>
       </div>
     </form>
   </div>
 
-  <!-- Result Panel -->
   <div class="card">
     <div class="card-header">
       <div>
-        <h3 class="card-title">Recommendation Output</h3>
-        <p class="card-subtitle">Real Random Forest prediction &amp; probabilities</p>
+        <h3 class="card-title">{{ w.output }}</h3>
+        <p class="card-subtitle">{{ w.real }}</p>
       </div>
     </div>
 
     <div id="crop-empty" class="empty-state">
       <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin:0 auto; color:#16a34a;"><path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/></svg>
-      <h3>Waiting for your soil inputs</h3>
-      <p class="small mb-0">Fill in the parameters on the left and click <strong>Predict Recommended Crop</strong>.</p>
+      <h3>{{ w.waiting }}</h3>
+      <p class="small mb-0">{{ w.fill }} <strong>{{ w.predict }}</strong>.</p>
     </div>
 
     <div id="crop-result" style="display:none;">
       <div class="result-hero mb-3">
-        <span class="badge badge-green">Recommended Crop</span>
+        <span class="badge badge-green">{{ w.recommended }}</span>
         <div class="result-crop-name" id="res-crop-name">—</div>
         <div class="small text-secondary">
-          Model Confidence: <strong id="res-confidence" class="font-mono">—</strong>
+          {{ w.confidence }}: <strong id="res-confidence" class="font-mono">—</strong>
         </div>
       </div>
 
       <div class="mb-3">
-        <div class="xs fw-700 text-muted mb-1" style="text-transform:uppercase; letter-spacing:0.05em;">Top 3 Model Probabilities</div>
+        <div class="xs fw-700 text-muted mb-1" style="text-transform:uppercase; letter-spacing:0.05em;">{{ w.top3 }}</div>
         <div id="res-probs"></div>
       </div>
 
       <div class="mb-3">
-        <div class="xs fw-700 text-muted mb-1" style="text-transform:uppercase; letter-spacing:0.05em;">Your Input vs Dataset Average</div>
+        <div class="xs fw-700 text-muted mb-1" style="text-transform:uppercase; letter-spacing:0.05em;">{{ w.comparison }}</div>
         <div class="table-wrap">
           <table id="res-compare-table">
             <thead>
-              <tr><th>Parameter</th><th>Your Input</th><th>Crop Avg</th></tr>
+              <tr><th>{{ w.parameter }}</th><th>{{ w.your_input }}</th><th>{{ w.crop_avg }}</th></tr>
             </thead>
             <tbody></tbody>
           </table>
@@ -147,25 +174,28 @@
       </div>
 
       <a id="send-to-irrigation" href="{{ url_for('irrigation_page') }}" class="btn btn-secondary btn-block">
-        Check Irrigation Advice for this Crop →
+        {{ w.irrigation }} →
       </a>
     </div>
   </div>
 </div>
 
-<!-- Recent History -->
 <div class="card mt-3">
   <div class="card-header">
     <div>
-      <h3 class="card-title">Recent Crop Recommendations</h3>
-      <p class="card-subtitle">Logged to SQLite (agrisense.db)</p>
+      <h3 class="card-title">{{ w.history }}</h3>
+      <p class="card-subtitle">{{ w.logged }}</p>
     </div>
   </div>
   {% if recent_predictions %}
     <div class="table-wrap">
       <table>
         <thead>
-          <tr><th>Crop</th><th>N</th><th>P</th><th>K</th><th>pH</th><th>Temp</th><th>Humidity</th><th>Rainfall</th><th>Confidence</th><th>Source</th></tr>
+          <tr>
+            <th>{{ w.crop }}</th><th>N</th><th>P</th><th>K</th><th>pH</th>
+            <th>{{ w.temp }}</th><th>{{ w.humidity }}</th><th>{{ w.rainfall }}</th>
+            <th>{{ w.confidence }}</th><th>{{ w.source_col }}</th>
+          </tr>
         </thead>
         <tbody>
           {% for p in recent_predictions %}
@@ -186,11 +216,14 @@
       </table>
     </div>
   {% else %}
-    <p class="small text-muted mb-0">No predictions saved yet.</p>
+    <p class="small text-muted mb-0">{{ w.none }}</p>
   {% endif %}
 </div>
 {% endblock %}
 
 {% block scripts %}
+<script>
+window.CROP_LANGUAGE = {{ lang|tojson }};
+</script>
 <script src="{{ url_for('static', filename='js/crop.js') }}"></script>
 {% endblock %}
