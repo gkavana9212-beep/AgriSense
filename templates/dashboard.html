@@ -1,248 +1,347 @@
+
 {% extends "base.html" %}
-{% block title %}Dashboard — AgriSense{% endblock %}
-{% block topbar_title %}Farm Intelligence Dashboard{% endblock %}
+
+{% set lang = current_language|default('en') %}
+
+{% set translations = {
+'en': {
+'title':'Dashboard — AgriSense','top':'Farm Intelligence Dashboard',
+'command':'AgriSense Command Center','welcome':'Welcome back','guest':'Welcome to AgriSense, Guest!',
+'intro':'Monitor real model insights, run crop recommendations, connect your ESP32 for smart irrigation advisory, and explore the farmer marketplace.',
+'cropbtn':'Run Crop Advisor','irrigation':'Smart Irrigation',
+'accuracy':'AI Model Accuracy','supported':'Supported ML Crops','listings':'Marketplace Listings','activity':'Activity Logged',
+'trees':'trees','rows':'real training rows','total':'total in SQLite','crop':'crop','checks':'irrigation',
+'importance':'Random Forest Feature Importance','weights':'Real weights read directly from models/crop_model.pkl',
+'npk':'Crop Dataset Average NPK','means':'Sample of real mean values from Crop_recommendation.csv',
+'live':'Live Model','real':'Real Data','hardware':'Latest ESP32 Hardware Snapshot',
+'serial':'Real serial captures only — AgriSense never shows fabricated sensor readings.',
+'last':'Last Captured','no_sensor':'No ESP32 reading captured yet',
+'moisture':'Soil Moisture (ESP32)','temperature':'Temperature (DHT11)','humidity':'Humidity (DHT11)',
+'ports':'Detected Serial Ports','await':'Awaiting live read','captured':'Captured from serial',
+'none':'None connected','detected':'detected',
+'croprec':'AI Crop Recommendation','cropdesc':'Enter soil NPK, pH, temperature, humidity, and rainfall to run your Random Forest model.',
+'open':'Open','advisory':'Advisory Only','irrigdesc':'Connect ESP32/DHT11 or enter manual fallback readings for growth-stage irrigation guidance.',
+'market':'Farmer Marketplace','marketdesc':'Browse crops directly from farmers. Log in to publish listings or send buyer inquiries.',
+'price':'Crop Price Prediction','pricedesc':'Select crop, location, and selling window. Integration-ready pending real market dataset.',
+'pending':'Model Pending','assistant':'AI Farmer Assistant',
+'assistantdesc':'Chat interface ready for Kannada, English, Hindi, Telugu, and Tamil AI API connection.',
+'api':'API Pending','scripts':'Original Scripts Preserved',
+'scriptsdesc':'Your original Python scripts and saved model remain untouched.',
+'verified':'Verified','intact':'100% Intact','recentcrop':'Recent Crop Predictions',
+'saved':'Saved automatically in SQLite','cropcol':'Crop','npkcol':'N / P / K',
+'ph':'pH','confidence':'Confidence','nopred':'No predictions logged yet.',
+'first':'Run First Prediction','recentirr':'Recent Irrigation Checks',
+'track':'Tracks whether moisture came from ESP32 or manual input',
+'moisturecol':'Moisture','condition':'Condition','source':'Source',
+'noirr':'No irrigation advisory checks yet.','openirr':'Open Smart Irrigation',
+'low':'Low moisture','moderate':'Moderate moisture','high':'High moisture',
+'forest':'Random Forest','livebadge':'Live Model','sqlite':'SQLite Live'
+},
+'kn': {
+'title':'ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ — AgriSense','top':'ಕೃಷಿ ಮಾಹಿತಿ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್',
+'command':'AgriSense ನಿಯಂತ್ರಣ ಕೇಂದ್ರ','welcome':'ಮತ್ತೆ ಸ್ವಾಗತ','guest':'AgriSense ಗೆ ಸ್ವಾಗತ, ಅತಿಥಿಗಳೇ!',
+'intro':'ಮಾದರಿ ಮಾಹಿತಿಯನ್ನು ಪರಿಶೀಲಿಸಿ, ಬೆಳೆ ಶಿಫಾರಸು ಪಡೆಯಿರಿ, ESP32 ಸಂಪರ್ಕಿಸಿ ಮತ್ತು ರೈತರ ಮಾರುಕಟ್ಟೆಯನ್ನು ಅನ್ವೇಷಿಸಿ.',
+'cropbtn':'ಬೆಳೆ ಸಲಹೆ ಪಡೆಯಿರಿ','irrigation':'ಸ್ಮಾರ್ಟ್ ನೀರಾವರಿ',
+'accuracy':'AI ಮಾದರಿಯ ನಿಖರತೆ','supported':'ಬೆಂಬಲಿತ ML ಬೆಳೆಗಳು','listings':'ಮಾರುಕಟ್ಟೆ ಪಟ್ಟಿಗಳು','activity':'ದಾಖಲಾದ ಚಟುವಟಿಕೆ',
+'trees':'ಮರಗಳು','rows':'ತರಬೇತಿ ದಾಖಲೆಗಳು','total':'SQLite ನಲ್ಲಿ ಒಟ್ಟು','crop':'ಬೆಳೆ','checks':'ನೀರಾವರಿ',
+'importance':'Random Forest ವೈಶಿಷ್ಟ್ಯಗಳ ಮಹತ್ವ','weights':'crop_model.pkl ನಿಂದ ಪಡೆದ ನೈಜ ತೂಕಗಳು',
+'npk':'ಬೆಳೆ ಡೇಟಾಸೆಟ್ ಸರಾಸರಿ NPK','means':'Crop_recommendation.csv ನ ಸರಾಸರಿ ಮೌಲ್ಯಗಳು',
+'live':'ನೇರ ಮಾದರಿ','real':'ನೈಜ ಡೇಟಾ','hardware':'ಇತ್ತೀಚಿನ ESP32 ಹಾರ್ಡ್‌ವೇರ್ ಮಾಹಿತಿ',
+'serial':'ನೈಜ ಸೆನ್ಸರ್ ದಾಖಲೆಗಳು ಮಾತ್ರ. AgriSense ಕಲ್ಪಿತ ಅಳತೆಗಳನ್ನು ತೋರಿಸುವುದಿಲ್ಲ.',
+'last':'ಕೊನೆಯ ದಾಖಲೆ','no_sensor':'ಇನ್ನೂ ESP32 ಅಳತೆ ಲಭ್ಯವಿಲ್ಲ',
+'moisture':'ಮಣ್ಣಿನ ತೇವಾಂಶ (ESP32)','temperature':'ತಾಪಮಾನ (DHT11)','humidity':'ಆರ್ದ್ರತೆ (DHT11)',
+'ports':'ಪತ್ತೆಯಾದ ಸೀರಿಯಲ್ ಪೋರ್ಟ್‌ಗಳು','await':'ನೇರ ಓದುವಿಕೆಗಾಗಿ ಕಾಯುತ್ತಿದೆ','captured':'ಸೀರಿಯಲ್‌ನಿಂದ ದಾಖಲಾಗಿದೆ',
+'none':'ಯಾವುದೂ ಸಂಪರ್ಕಗೊಂಡಿಲ್ಲ','detected':'ಪತ್ತೆಯಾಗಿದೆ',
+'croprec':'AI ಬೆಳೆ ಶಿಫಾರಸು','cropdesc':'Random Forest ಮಾದರಿಯನ್ನು ಬಳಸಲು ಮಣ್ಣಿನ NPK, pH, ತಾಪಮಾನ, ಆರ್ದ್ರತೆ ಮತ್ತು ಮಳೆಯ ವಿವರಗಳನ್ನು ನಮೂದಿಸಿ.',
+'open':'ತೆರೆಯಿರಿ','advisory':'ಸಲಹೆ ಮಾತ್ರ','irrigdesc':'ESP32/DHT11 ಸಂಪರ್ಕಿಸಿ ಅಥವಾ ಬೆಳವಣಿಗೆಯ ಹಂತದ ನೀರಾವರಿ ಸಲಹೆಗಾಗಿ ಕೈಯಾರೆ ಅಳತೆಗಳನ್ನು ನಮೂದಿಸಿ.',
+'market':'ರೈತರ ಮಾರುಕಟ್ಟೆ','marketdesc':'ರೈತರಿಂದ ನೇರವಾಗಿ ಬೆಳೆಗಳನ್ನು ವೀಕ್ಷಿಸಿ. ಪ್ರಕಟಿಸಲು ಅಥವಾ ಖರೀದಿದಾರರನ್ನು ಸಂಪರ್ಕಿಸಲು ಲಾಗಿನ್ ಮಾಡಿ.',
+'price':'ಬೆಳೆ ಬೆಲೆ ಮುನ್ಸೂಚನೆ','pricedesc':'ಬೆಳೆ, ಸ್ಥಳ ಮತ್ತು ಮಾರಾಟದ ಅವಧಿಯನ್ನು ಆಯ್ಕೆಮಾಡಿ. ನೈಜ ಮಾರುಕಟ್ಟೆ ಡೇಟಾ ಸಂಯೋಜನೆ ಬಾಕಿಯಿದೆ.',
+'pending':'ಮಾದರಿ ಬಾಕಿಯಿದೆ','assistant':'AI ರೈತ ಸಹಾಯಕ',
+'assistantdesc':'ಕನ್ನಡ, ಇಂಗ್ಲಿಷ್, ಹಿಂದಿ, ತೆಲುಗು ಮತ್ತು ತಮಿಳು ಭಾಷೆಗಳಿಗೆ AI ಚಾಟ್ ವ್ಯವಸ್ಥೆ.',
+'api':'API ಬಾಕಿಯಿದೆ','scripts':'ಮೂಲ ಪ್ರೋಗ್ರಾಂಗಳು ಸುರಕ್ಷಿತವಾಗಿವೆ',
+'scriptsdesc':'ನಿಮ್ಮ ಮೂಲ Python ಪ್ರೋಗ್ರಾಂಗಳು ಮತ್ತು ಮಾದರಿಯನ್ನು ಬದಲಾಯಿಸಲಾಗಿಲ್ಲ.',
+'verified':'ಪರಿಶೀಲಿಸಲಾಗಿದೆ','intact':'100% ಸುರಕ್ಷಿತ','recentcrop':'ಇತ್ತೀಚಿನ ಬೆಳೆ ಮುನ್ಸೂಚನೆಗಳು',
+'saved':'SQLite ನಲ್ಲಿ ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಉಳಿಸಲಾಗಿದೆ','cropcol':'ಬೆಳೆ','npkcol':'N / P / K',
+'ph':'pH','confidence':'ವಿಶ್ವಾಸಾರ್ಹತೆ','nopred':'ಇನ್ನೂ ಯಾವುದೇ ಮುನ್ಸೂಚನೆಗಳಿಲ್ಲ.',
+'first':'ಮೊದಲ ಮುನ್ಸೂಚನೆ ಪಡೆಯಿರಿ','recentirr':'ಇತ್ತೀಚಿನ ನೀರಾವರಿ ಪರಿಶೀಲನೆಗಳು',
+'track':'ತೇವಾಂಶ ESP32 ಅಥವಾ ಕೈಯಾರೆ ನಮೂದಿಸಿದ ಮಾಹಿತಿಯೇ ಎಂದು ದಾಖಲಿಸುತ್ತದೆ',
+'moisturecol':'ತೇವಾಂಶ','condition':'ಸ್ಥಿತಿ','source':'ಮೂಲ',
+'noirr':'ಇನ್ನೂ ನೀರಾವರಿ ಸಲಹೆ ಪರಿಶೀಲನೆಗಳಿಲ್ಲ.','openirr':'ಸ್ಮಾರ್ಟ್ ನೀರಾವರಿ ತೆರೆಯಿರಿ',
+'low':'ಕಡಿಮೆ ತೇವಾಂಶ','moderate':'ಮಧ್ಯಮ ತೇವಾಂಶ','high':'ಹೆಚ್ಚಿನ ತೇವಾಂಶ',
+'forest':'Random Forest','livebadge':'ನೇರ ಮಾದರಿ','sqlite':'SQLite ಸಕ್ರಿಯ'
+},
+'hi': {
+'title':'डैशबोर्ड — AgriSense','top':'कृषि जानकारी डैशबोर्ड',
+'command':'AgriSense नियंत्रण केंद्र','welcome':'वापसी पर स्वागत है','guest':'AgriSense में आपका स्वागत है, अतिथि!',
+'intro':'मॉडल की जानकारी देखें, फसल की सिफारिश प्राप्त करें, ESP32 जोड़ें और किसान बाज़ार देखें।',
+'cropbtn':'फसल सलाह लें','irrigation':'स्मार्ट सिंचाई',
+'accuracy':'AI मॉडल की सटीकता','supported':'समर्थित ML फसलें','listings':'बाज़ार की सूचियाँ','activity':'दर्ज गतिविधियाँ',
+'trees':'पेड़','rows':'प्रशिक्षण रिकॉर्ड','total':'SQLite में कुल','crop':'फसल','checks':'सिंचाई',
+'importance':'Random Forest फीचर महत्व','weights':'crop_model.pkl से वास्तविक मान',
+'npk':'फसल डेटासेट औसत NPK','means':'Crop_recommendation.csv के औसत मान',
+'live':'लाइव मॉडल','real':'वास्तविक डेटा','hardware':'नवीनतम ESP32 हार्डवेयर जानकारी',
+'serial':'केवल वास्तविक सेंसर रीडिंग। AgriSense नकली रीडिंग नहीं दिखाता।',
+'last':'अंतिम रिकॉर्ड','no_sensor':'अभी तक ESP32 रीडिंग उपलब्ध नहीं',
+'moisture':'मिट्टी की नमी (ESP32)','temperature':'तापमान (DHT11)','humidity':'आर्द्रता (DHT11)',
+'ports':'पहचाने गए सीरियल पोर्ट','await':'लाइव रीडिंग की प्रतीक्षा','captured':'सीरियल से रिकॉर्ड किया गया',
+'none':'कोई कनेक्शन नहीं','detected':'पहचाना गया',
+'croprec':'AI फसल सिफारिश','cropdesc':'Random Forest मॉडल चलाने के लिए मिट्टी का NPK, pH, तापमान, आर्द्रता और वर्षा दर्ज करें।',
+'open':'खोलें','advisory':'केवल सलाह','irrigdesc':'ESP32/DHT11 जोड़ें या सिंचाई सलाह के लिए मैन्युअल रीडिंग दर्ज करें।',
+'market':'किसान बाज़ार','marketdesc':'किसानों से सीधे फसलें देखें। लिस्टिंग या खरीदारों से संपर्क करने के लिए लॉगिन करें।',
+'price':'फसल मूल्य अनुमान','pricedesc':'फसल, स्थान और बिक्री अवधि चुनें। वास्तविक बाज़ार डेटा का एकीकरण बाकी है।',
+'pending':'मॉडल बाकी है','assistant':'AI किसान सहायक',
+'assistantdesc':'कन्नड़, अंग्रेज़ी, हिंदी, तेलुगु और तमिल के लिए AI चैट सुविधा।',
+'api':'API बाकी है','scripts':'मूल प्रोग्राम सुरक्षित हैं',
+'scriptsdesc':'आपके मूल Python प्रोग्राम और सेव किया गया मॉडल सुरक्षित हैं।',
+'verified':'सत्यापित','intact':'100% सुरक्षित','recentcrop':'हाल की फसल भविष्यवाणियाँ',
+'saved':'SQLite में अपने आप सेव होता है','cropcol':'फसल','npkcol':'N / P / K',
+'ph':'pH','confidence':'विश्वास स्तर','nopred':'अभी तक कोई भविष्यवाणी दर्ज नहीं हुई।',
+'first':'पहली भविष्यवाणी करें','recentirr':'हाल की सिंचाई जाँच',
+'track':'नमी ESP32 से आई या मैन्युअल दर्ज हुई, यह रिकॉर्ड करता है',
+'moisturecol':'नमी','condition':'स्थिति','source':'स्रोत',
+'noirr':'अभी तक सिंचाई सलाह की जाँच नहीं हुई।','openirr':'स्मार्ट सिंचाई खोलें',
+'low':'कम नमी','moderate':'मध्यम नमी','high':'अधिक नमी',
+'forest':'Random Forest','livebadge':'लाइव मॉडल','sqlite':'SQLite सक्रिय'
+},
+'te': {
+'title':'డాష్‌బోర్డ్ — AgriSense','top':'వ్యవసాయ సమాచార డాష్‌బోర్డ్',
+'command':'AgriSense నియంత్రణ కేంద్రం','welcome':'తిరిగి స్వాగతం','guest':'AgriSense కు స్వాగతం, అతిథి!',
+'intro':'మోడల్ వివరాలను చూడండి, పంట సిఫార్సులు పొందండి, ESP32 కనెక్ట్ చేయండి మరియు రైతుల మార్కెట్‌ను చూడండి.',
+'cropbtn':'పంట సలహా పొందండి','irrigation':'స్మార్ట్ నీటిపారుదల',
+'accuracy':'AI మోడల్ ఖచ్చితత్వం','supported':'మద్దతు ఉన్న ML పంటలు','listings':'మార్కెట్ జాబితాలు','activity':'నమోదైన కార్యకలాపాలు',
+'trees':'చెట్లు','rows':'శిక్షణ రికార్డులు','total':'SQLite లో మొత్తం','crop':'పంట','checks':'నీటిపారుదల',
+'importance':'Random Forest ఫీచర్ ప్రాముఖ్యత','weights':'crop_model.pkl నుండి నిజమైన విలువలు',
+'npk':'పంట డేటాసెట్ సగటు NPK','means':'Crop_recommendation.csv సగటు విలువలు',
+'live':'లైవ్ మోడల్','real':'నిజమైన డేటా','hardware':'తాజా ESP32 హార్డ్‌వేర్ వివరాలు',
+'serial':'నిజమైన సెన్సార్ రీడింగ్‌లు మాత్రమే. కల్పిత రీడింగ్‌లు చూపించబడవు.',
+'last':'చివరి నమోదు','no_sensor':'ఇంకా ESP32 రీడింగ్ లేదు',
+'moisture':'నేల తేమ (ESP32)','temperature':'ఉష్ణోగ్రత (DHT11)','humidity':'తేమ శాతం (DHT11)',
+'ports':'గుర్తించిన సీరియల్ పోర్టులు','await':'లైవ్ రీడింగ్ కోసం వేచి ఉంది','captured':'సీరియల్ నుండి నమోదు',
+'none':'ఏదీ కనెక్ట్ కాలేదు','detected':'గుర్తించబడింది',
+'croprec':'AI పంట సిఫార్సు','cropdesc':'Random Forest మోడల్ కోసం నేల NPK, pH, ఉష్ణోగ్రత, తేమ మరియు వర్షపాతం నమోదు చేయండి.',
+'open':'తెరవండి','advisory':'సలహా మాత్రమే','irrigdesc':'ESP32/DHT11 కనెక్ట్ చేయండి లేదా నీటిపారుదల సలహా కోసం వివరాలను నమోదు చేయండి.',
+'market':'రైతుల మార్కెట్','marketdesc':'రైతుల నుండి నేరుగా పంటలను చూడండి. జాబితాలు ప్రచురించడానికి లాగిన్ చేయండి.',
+'price':'పంట ధర అంచనా','pricedesc':'పంట, ప్రాంతం మరియు అమ్మకపు సమయాన్ని ఎంచుకోండి. నిజమైన మార్కెట్ డేటా అనుసంధానం పెండింగ్‌లో ఉంది.',
+'pending':'మోడల్ పెండింగ్‌లో ఉంది','assistant':'AI రైతు సహాయకుడు',
+'assistantdesc':'కన్నడ, ఇంగ్లీష్, హిందీ, తెలుగు మరియు తమిళ భాషల AI చాట్ సౌకర్యం.',
+'api':'API పెండింగ్‌లో ఉంది','scripts':'అసలు ప్రోగ్రామ్‌లు భద్రంగా ఉన్నాయి',
+'scriptsdesc':'మీ అసలు Python ప్రోగ్రామ్‌లు మరియు మోడల్ మార్చబడలేదు.',
+'verified':'ధృవీకరించబడింది','intact':'100% భద్రం','recentcrop':'ఇటీవలి పంట అంచనాలు',
+'saved':'SQLite లో ఆటోమేటిక్‌గా సేవ్ అవుతుంది','cropcol':'పంట','npkcol':'N / P / K',
+'ph':'pH','confidence':'నమ్మక స్థాయి','nopred':'ఇంకా అంచనాలు నమోదు కాలేదు.',
+'first':'మొదటి అంచనా పొందండి','recentirr':'ఇటీవలి నీటిపారుదల తనిఖీలు',
+'track':'తేమ ESP32 నుండి వచ్చిందా లేదా మాన్యువల్‌గా నమోదు చేశారా అని చూపిస్తుంది',
+'moisturecol':'తేమ','condition':'పరిస్థితి','source':'మూలం',
+'noirr':'ఇంకా నీటిపారుదల తనిఖీలు లేవు.','openirr':'స్మార్ట్ నీటిపారుదల తెరవండి',
+'low':'తక్కువ తేమ','moderate':'మధ్యస్థ తేమ','high':'అధిక తేమ',
+'forest':'Random Forest','livebadge':'లైవ్ మోడల్','sqlite':'SQLite యాక్టివ్'
+},
+'ta': {
+'title':'டாஷ்போர்டு — AgriSense','top':'விவசாய தகவல் டாஷ்போர்டு',
+'command':'AgriSense கட்டுப்பாட்டு மையம்','welcome':'மீண்டும் வரவேற்கிறோம்','guest':'AgriSense-க்கு வரவேற்கிறோம், விருந்தினரே!',
+'intro':'மாதிரி தகவல்களைப் பார்க்கவும், பயிர் பரிந்துரைகளைப் பெறவும், ESP32 இணைக்கவும், விவசாய சந்தையை ஆராயவும்.',
+'cropbtn':'பயிர் ஆலோசனை பெறுக','irrigation':'ஸ்மார்ட் பாசனம்',
+'accuracy':'AI மாதிரி துல்லியம்','supported':'ஆதரிக்கப்படும் ML பயிர்கள்','listings':'சந்தை பட்டியல்கள்','activity':'பதிவான செயல்பாடுகள்',
+'trees':'மரங்கள்','rows':'பயிற்சி பதிவுகள்','total':'SQLite மொத்தம்','crop':'பயிர்','checks':'பாசனம்',
+'importance':'Random Forest அம்ச முக்கியத்துவம்','weights':'crop_model.pkl இலிருந்து உண்மையான மதிப்புகள்',
+'npk':'பயிர் தரவுத்தொகுப்பு சராசரி NPK','means':'Crop_recommendation.csv சராசரி மதிப்புகள்',
+'live':'நேரடி மாதிரி','real':'உண்மையான தரவு','hardware':'சமீபத்திய ESP32 வன்பொருள் தகவல்',
+'serial':'உண்மையான சென்சார் பதிவுகள் மட்டுமே. போலியான அளவீடுகள் காட்டப்படாது.',
+'last':'கடைசி பதிவு','no_sensor':'இன்னும் ESP32 அளவீடு இல்லை',
+'moisture':'மண் ஈரப்பதம் (ESP32)','temperature':'வெப்பநிலை (DHT11)','humidity':'ஈரப்பதம் (DHT11)',
+'ports':'கண்டறியப்பட்ட சீரியல் போர்ட்கள்','await':'நேரடி அளவீட்டிற்காக காத்திருக்கிறது','captured':'சீரியலில் பதிவு செய்யப்பட்டது',
+'none':'எதுவும் இணைக்கப்படவில்லை','detected':'கண்டறியப்பட்டது',
+'croprec':'AI பயிர் பரிந்துரை','cropdesc':'Random Forest மாதிரியை இயக்க மண் NPK, pH, வெப்பநிலை, ஈரப்பதம் மற்றும் மழைப்பொழிவை உள்ளிடவும்.',
+'open':'திறக்கவும்','advisory':'ஆலோசனை மட்டும்','irrigdesc':'ESP32/DHT11 இணைக்கவும் அல்லது பாசன ஆலோசனைக்காக கைமுறை அளவீடுகளை உள்ளிடவும்.',
+'market':'விவசாயிகள் சந்தை','marketdesc':'விவசாயிகளிடமிருந்து நேரடியாக பயிர்களைப் பார்க்கவும். பட்டியலிட உள்நுழையவும்.',
+'price':'பயிர் விலை கணிப்பு','pricedesc':'பயிர், இடம் மற்றும் விற்பனை காலத்தைத் தேர்ந்தெடுக்கவும். உண்மையான சந்தை தரவு இணைப்பு நிலுவையில் உள்ளது.',
+'pending':'மாதிரி நிலுவையில் உள்ளது','assistant':'AI விவசாயி உதவியாளர்',
+'assistantdesc':'கன்னடம், ஆங்கிலம், இந்தி, தெலுங்கு மற்றும் தமிழ் AI உரையாடல் வசதி.',
+'api':'API நிலுவையில் உள்ளது','scripts':'அசல் நிரல்கள் பாதுகாப்பாக உள்ளன',
+'scriptsdesc':'உங்கள் அசல் Python நிரல்களும் சேமிக்கப்பட்ட மாதிரியும் மாற்றப்படவில்லை.',
+'verified':'சரிபார்க்கப்பட்டது','intact':'100% பாதுகாப்பானது','recentcrop':'சமீபத்திய பயிர் கணிப்புகள்',
+'saved':'SQLite-ல் தானாக சேமிக்கப்படும்','cropcol':'பயிர்','npkcol':'N / P / K',
+'ph':'pH','confidence':'நம்பகத்தன்மை','nopred':'இன்னும் கணிப்புகள் பதிவு செய்யப்படவில்லை.',
+'first':'முதல் கணிப்பை இயக்கவும்','recentirr':'சமீபத்திய பாசன சோதனைகள்',
+'track':'ஈரப்பதம் ESP32 அல்லது கைமுறை உள்ளீட்டிலிருந்து வந்ததா என்பதைக் கண்காணிக்கிறது',
+'moisturecol':'ஈரப்பதம்','condition':'நிலை','source':'மூலம்',
+'noirr':'இன்னும் பாசன ஆலோசனை சோதனைகள் இல்லை.','openirr':'ஸ்மார்ட் பாசனத்தைத் திறக்கவும்',
+'low':'குறைந்த ஈரப்பதம்','moderate':'மிதமான ஈரப்பதம்','high':'அதிக ஈரப்பதம்',
+'forest':'Random Forest','livebadge':'நேரடி மாதிரி','sqlite':'SQLite செயல்பாட்டில்'
+}
+} %}
+
+{% macro tr(key) -%}
+  {{ translations.get(lang, translations['en']).get(key, translations['en'].get(key, key)) }}
+{%- endmacro %}
+
+{% block title %}{{ tr('title') }}{% endblock %}
+{% block topbar_title %}{{ tr('top') }}{% endblock %}
 
 {% block content %}
 <div class="page-header">
   <div style="position:relative; z-index:1;">
-    <span class="badge pill-live"><span class="badge-dot"></span>AgriSense Command Center</span>
+    <span class="badge pill-live"><span class="badge-dot"></span>{{ tr('command') }}</span>
     <h1>
       {% if current_user %}
-        Welcome back, {{ current_user.full_name.split()[0] }}!
+        {{ tr('welcome') }}, {{ current_user.full_name.split()[0] }}!
       {% else %}
-        Welcome to AgriSense, Guest!
+        {{ tr('guest') }}
       {% endif %}
     </h1>
-    <p>
-      Monitor real model insights, run crop recommendations, connect your ESP32 for smart irrigation
-      advisory, and explore the SQLite farmer marketplace.
-    </p>
+    <p>{{ tr('intro') }}</p>
   </div>
   <div style="display:flex; gap:0.65rem; flex-wrap:wrap; position:relative; z-index:1;">
-    <a href="{{ url_for('crop_page') }}" class="btn btn-secondary" style="background:#fff; color:var(--forest);">Run Crop Advisor</a>
-    <a href="{{ url_for('irrigation_page') }}" class="btn btn-amber">Smart Irrigation</a>
+    <a href="{{ url_for('crop_page') }}" class="btn btn-secondary" style="background:#fff; color:var(--forest);">{{ tr('cropbtn') }}</a>
+    <a href="{{ url_for('irrigation_page') }}" class="btn btn-amber">{{ tr('irrigation') }}</a>
   </div>
 </div>
 
-<!-- KPI Row -->
 <div class="grid-4 mb-3">
   <div class="stat-card">
     <div>
-      <div class="stat-label">AI Model Accuracy</div>
+      <div class="stat-label">{{ tr('accuracy') }}</div>
       <div class="stat-value">{{ dataset.test_accuracy }}%</div>
-      <div class="stat-sub">Random Forest · {{ dataset.n_estimators }} trees</div>
+      <div class="stat-sub">{{ tr('forest') }} · {{ dataset.n_estimators }} {{ tr('trees') }}</div>
     </div>
-    <div class="stat-icon">
-      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-    </div>
+    <div class="stat-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
   </div>
 
   <div class="stat-card">
     <div>
-      <div class="stat-label">Supported ML Crops</div>
+      <div class="stat-label">{{ tr('supported') }}</div>
       <div class="stat-value">{{ dataset.crop_count }}</div>
-      <div class="stat-sub">{{ dataset.row_count }} real training rows</div>
+      <div class="stat-sub">{{ dataset.row_count }} {{ tr('rows') }}</div>
     </div>
-    <div class="stat-icon forest">
-      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/></svg>
-    </div>
+    <div class="stat-icon forest"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/></svg></div>
   </div>
 
   <div class="stat-card">
     <div>
-      <div class="stat-label">Marketplace Listings</div>
+      <div class="stat-label">{{ tr('listings') }}</div>
       <div class="stat-value">{{ counts.active_listings }}</div>
-      <div class="stat-sub">{{ counts.total_listings }} total in SQLite</div>
+      <div class="stat-sub">{{ counts.total_listings }} {{ tr('total') }}</div>
     </div>
-    <div class="stat-icon amber">
-      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l2-4h14l2 4"/><path d="M3 9v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9"/></svg>
-    </div>
+    <div class="stat-icon amber"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l2-4h14l2 4"/></svg></div>
   </div>
 
   <div class="stat-card">
     <div>
-      <div class="stat-label">Activity Logged</div>
+      <div class="stat-label">{{ tr('activity') }}</div>
       <div class="stat-value">{{ counts.predictions + counts.irrigation_checks }}</div>
-      <div class="stat-sub">{{ counts.predictions }} crop · {{ counts.irrigation_checks }} irrigation</div>
+      <div class="stat-sub">{{ counts.predictions }} {{ tr('crop') }} · {{ counts.irrigation_checks }} {{ tr('checks') }}</div>
     </div>
-    <div class="stat-icon sky">
-      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-    </div>
+    <div class="stat-icon sky"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
   </div>
 </div>
 
-<!-- Real Charts from Crop_recommendation.csv & RandomForestClassifier -->
 <div class="split-equal mb-3">
   <div class="card">
     <div class="card-header">
-      <div>
-        <h3 class="card-title">Random Forest Feature Importance</h3>
-        <p class="card-subtitle">Real weights read directly from models/crop_model.pkl</p>
-      </div>
-      <span class="badge badge-green">Live Model</span>
+      <div><h3 class="card-title">{{ tr('importance') }}</h3><p class="card-subtitle">{{ tr('weights') }}</p></div>
+      <span class="badge badge-green">{{ tr('live') }}</span>
     </div>
-    <div class="chart-box">
-      <canvas id="importanceChart"></canvas>
-    </div>
+    <div class="chart-box"><canvas id="importanceChart"></canvas></div>
   </div>
 
   <div class="card">
     <div class="card-header">
-      <div>
-        <h3 class="card-title">Crop Dataset Average NPK</h3>
-        <p class="card-subtitle">Sample of real mean values from Crop_recommendation.csv</p>
-      </div>
-      <span class="badge badge-forest">Real Data</span>
+      <div><h3 class="card-title">{{ tr('npk') }}</h3><p class="card-subtitle">{{ tr('means') }}</p></div>
+      <span class="badge badge-forest">{{ tr('real') }}</span>
     </div>
-    <div class="chart-box">
-      <canvas id="npkChart"></canvas>
-    </div>
+    <div class="chart-box"><canvas id="npkChart"></canvas></div>
   </div>
 </div>
 
-<!-- ESP32 Status Banner + Feature Hub -->
 <div class="card mb-3">
   <div class="card-header">
-    <div>
-      <h3 class="card-title">Latest ESP32 Hardware Snapshot</h3>
-      <p class="card-subtitle">Real serial captures only — AgriSense never shows fabricated sensor readings.</p>
-    </div>
+    <div><h3 class="card-title">{{ tr('hardware') }}</h3><p class="card-subtitle">{{ tr('serial') }}</p></div>
     {% if latest_sensor %}
-      <span class="badge badge-green"><span class="badge-dot"></span>Last Captured: {{ latest_sensor.created_at }}</span>
+      <span class="badge badge-green"><span class="badge-dot"></span>{{ tr('last') }}: {{ latest_sensor.created_at }}</span>
     {% else %}
-      <span class="badge badge-neutral"><span class="badge-dot"></span>No ESP32 reading captured yet</span>
+      <span class="badge badge-neutral">{{ tr('no_sensor') }}</span>
     {% endif %}
   </div>
 
   <div class="grid-4">
     <div class="sensor-tile {% if latest_sensor and latest_sensor.moisture is not none %}live{% endif %}">
-      <div class="xs fw-600 text-muted">Soil Moisture (ESP32)</div>
+      <div class="xs fw-600 text-muted">{{ tr('moisture') }}</div>
       <div class="sensor-value">{{ (latest_sensor.moisture|string + '%') if (latest_sensor and latest_sensor.moisture is not none) else '—' }}</div>
-      <div class="xs text-muted">{{ latest_sensor.port if latest_sensor else 'Awaiting live read' }}</div>
+      <div class="xs text-muted">{{ latest_sensor.port if latest_sensor else tr('await') }}</div>
     </div>
     <div class="sensor-tile {% if latest_sensor and latest_sensor.temperature is not none %}live{% endif %}">
-      <div class="xs fw-600 text-muted">Temperature (DHT11)</div>
+      <div class="xs fw-600 text-muted">{{ tr('temperature') }}</div>
       <div class="sensor-value">{{ (latest_sensor.temperature|string + '°C') if (latest_sensor and latest_sensor.temperature is not none) else '—' }}</div>
-      <div class="xs text-muted">{{ 'Captured from serial' if latest_sensor else 'Awaiting live read' }}</div>
+      <div class="xs text-muted">{{ tr('captured') if latest_sensor else tr('await') }}</div>
     </div>
     <div class="sensor-tile {% if latest_sensor and latest_sensor.humidity is not none %}live{% endif %}">
-      <div class="xs fw-600 text-muted">Humidity (DHT11)</div>
+      <div class="xs fw-600 text-muted">{{ tr('humidity') }}</div>
       <div class="sensor-value">{{ (latest_sensor.humidity|string + '%') if (latest_sensor and latest_sensor.humidity is not none) else '—' }}</div>
-      <div class="xs text-muted">{{ 'Captured from serial' if latest_sensor else 'Awaiting live read' }}</div>
+      <div class="xs text-muted">{{ tr('captured') if latest_sensor else tr('await') }}</div>
     </div>
     <div class="sensor-tile">
-      <div class="xs fw-600 text-muted">Detected Serial Ports</div>
-      <div class="sensor-value" style="font-size:1.35rem; margin-top:0.65rem;">
-        {{ serial_ports|length }}
-      </div>
+      <div class="xs fw-600 text-muted">{{ tr('ports') }}</div>
+      <div class="sensor-value" style="font-size:1.35rem; margin-top:0.65rem;">{{ serial_ports|length }}</div>
       <div class="xs text-muted">
-        {% if serial_ports %}
-          {{ serial_ports[0].device }} detected
-        {% else %}
-          None connected
-        {% endif %}
+        {% if serial_ports %}{{ serial_ports[0].device }} {{ tr('detected') }}{% else %}{{ tr('none') }}{% endif %}
       </div>
     </div>
   </div>
 </div>
 
-<!-- All Feature Cards -->
 <div class="grid-3 mb-3">
   <div class="card card-hover module-card">
-    <div class="feature-icon-box">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/></svg>
-    </div>
-    <h3 class="card-title">AI Crop Recommendation</h3>
-    <p class="small text-secondary mt-1">Enter soil NPK, pH, temperature, humidity, and rainfall to run your Random Forest model.</p>
-    <div class="module-card-footer">
-      <span class="badge badge-green">Live Model</span>
-      <a href="{{ url_for('crop_page') }}" class="btn btn-secondary btn-sm">Open →</a>
-    </div>
+    <div class="feature-icon-box">🌱</div>
+    <h3 class="card-title">{{ tr('croprec') }}</h3>
+    <p class="small text-secondary mt-1">{{ tr('cropdesc') }}</p>
+    <div class="module-card-footer"><span class="badge badge-green">{{ tr('livebadge') }}</span><a href="{{ url_for('crop_page') }}" class="btn btn-secondary btn-sm">{{ tr('open') }} →</a></div>
   </div>
 
   <div class="card card-hover module-card">
-    <div class="feature-icon-box sky">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
-    </div>
-    <h3 class="card-title">Smart Irrigation</h3>
-    <p class="small text-secondary mt-1">Connect ESP32/DHT11 or enter manual fallback readings for growth-stage irrigation guidance.</p>
-    <div class="module-card-footer">
-      <span class="badge badge-sky">Advisory Only</span>
-      <a href="{{ url_for('irrigation_page') }}" class="btn btn-secondary btn-sm">Open →</a>
-    </div>
+    <div class="feature-icon-box sky">💧</div>
+    <h3 class="card-title">{{ tr('irrigation') }}</h3>
+    <p class="small text-secondary mt-1">{{ tr('irrigdesc') }}</p>
+    <div class="module-card-footer"><span class="badge badge-sky">{{ tr('advisory') }}</span><a href="{{ url_for('irrigation_page') }}" class="btn btn-secondary btn-sm">{{ tr('open') }} →</a></div>
   </div>
 
   <div class="card card-hover module-card">
-    <div class="feature-icon-box amber">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l2-4h14l2 4"/><path d="M3 9v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9"/></svg>
-    </div>
-    <h3 class="card-title">Farmer Marketplace</h3>
-    <p class="small text-secondary mt-1">Browse crops directly from farmers. Log in to publish listings or send buyer inquiries.</p>
-    <div class="module-card-footer">
-      <span class="badge badge-green">SQLite Live</span>
-      <a href="{{ url_for('marketplace_page') }}" class="btn btn-secondary btn-sm">Open →</a>
-    </div>
+    <div class="feature-icon-box amber">🛒</div>
+    <h3 class="card-title">{{ tr('market') }}</h3>
+    <p class="small text-secondary mt-1">{{ tr('marketdesc') }}</p>
+    <div class="module-card-footer"><span class="badge badge-green">{{ tr('sqlite') }}</span><a href="{{ url_for('marketplace_page') }}" class="btn btn-secondary btn-sm">{{ tr('open') }} →</a></div>
   </div>
 
   <div class="card card-hover module-card">
-    <div class="feature-icon-box forest">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
-    </div>
-    <h3 class="card-title">Crop Price Prediction</h3>
-    <p class="small text-secondary mt-1">Select crop, location, and selling window. Integration-ready pending real market dataset.</p>
-    <div class="module-card-footer">
-      <span class="badge badge-amber">Model Pending</span>
-      <a href="{{ url_for('prices_page') }}" class="btn btn-secondary btn-sm">Open →</a>
-    </div>
+    <div class="feature-icon-box forest">📈</div>
+    <h3 class="card-title">{{ tr('price') }}</h3>
+    <p class="small text-secondary mt-1">{{ tr('pricedesc') }}</p>
+    <div class="module-card-footer"><span class="badge badge-amber">{{ tr('pending') }}</span><a href="{{ url_for('prices_page') }}" class="btn btn-secondary btn-sm">{{ tr('open') }} →</a></div>
   </div>
 
   <div class="card card-hover module-card">
-    <div class="feature-icon-box">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-    </div>
-    <h3 class="card-title">AI Farmer Assistant</h3>
-    <p class="small text-secondary mt-1">Chat interface ready for Kannada, English, Hindi, Telugu, and Tamil AI API connection.</p>
-    <div class="module-card-footer">
-      <span class="badge badge-amber">API Pending</span>
-      <a href="{{ url_for('assistant_page') }}" class="btn btn-secondary btn-sm">Open →</a>
-    </div>
+    <div class="feature-icon-box">💬</div>
+    <h3 class="card-title">{{ tr('assistant') }}</h3>
+    <p class="small text-secondary mt-1">{{ tr('assistantdesc') }}</p>
+    <div class="module-card-footer"><span class="badge badge-amber">{{ tr('api') }}</span><a href="{{ url_for('assistant_page') }}" class="btn btn-secondary btn-sm">{{ tr('open') }} →</a></div>
   </div>
 
   <div class="card module-card" style="background:linear-gradient(155deg,#f0fdf4,#e8f5e9); border-color:#bbf7d0;">
-    <div class="feature-icon-box forest" style="background:#fff;">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-    </div>
-    <h3 class="card-title">Original Scripts Preserved</h3>
-    <p class="small text-secondary mt-1">
-      <code>predict_crop.py</code>, <code>irrigation.py</code>, <code>train_model.py</code>, <code>esp32_test.py</code>, and your saved model remain untouched.
-    </p>
-    <div class="module-card-footer">
-      <span class="badge badge-forest">Verified</span>
-      <span class="xs fw-600 text-green">100% Intact</span>
-    </div>
+    <div class="feature-icon-box forest" style="background:#fff;">✓</div>
+    <h3 class="card-title">{{ tr('scripts') }}</h3>
+    <p class="small text-secondary mt-1">{{ tr('scriptsdesc') }} <code>predict_crop.py</code>, <code>irrigation.py</code>, <code>train_model.py</code>, <code>esp32_test.py</code>.</p>
+    <div class="module-card-footer"><span class="badge badge-forest">{{ tr('verified') }}</span><span class="xs fw-600 text-green">{{ tr('intact') }}</span></div>
   </div>
 </div>
 
-<!-- Recent Logs -->
 <div class="split-equal">
   <div class="card">
     <div class="card-header">
-      <div>
-        <h3 class="card-title">Recent Crop Predictions</h3>
-        <p class="card-subtitle">Saved automatically in SQLite</p>
-      </div>
+      <div><h3 class="card-title">{{ tr('recentcrop') }}</h3><p class="card-subtitle">{{ tr('saved') }}</p></div>
     </div>
     {% if recent_predictions %}
       <div class="table-wrap">
         <table>
-          <thead>
-            <tr>
-              <th>Crop</th>
-              <th>N / P / K</th>
-              <th>pH</th>
-              <th>Confidence</th>
-            </tr>
-          </thead>
+          <thead><tr><th>{{ tr('cropcol') }}</th><th>{{ tr('npkcol') }}</th><th>{{ tr('ph') }}</th><th>{{ tr('confidence') }}</th></tr></thead>
           <tbody>
             {% for p in recent_predictions %}
             <tr>
@@ -257,30 +356,20 @@
       </div>
     {% else %}
       <div class="empty-state" style="padding:1.4rem;">
-        <p class="small mb-1">No predictions logged yet.</p>
-        <a href="{{ url_for('crop_page') }}" class="btn btn-secondary btn-sm">Run First Prediction</a>
+        <p class="small mb-1">{{ tr('nopred') }}</p>
+        <a href="{{ url_for('crop_page') }}" class="btn btn-secondary btn-sm">{{ tr('first') }}</a>
       </div>
     {% endif %}
   </div>
 
   <div class="card">
     <div class="card-header">
-      <div>
-        <h3 class="card-title">Recent Irrigation Checks</h3>
-        <p class="card-subtitle">Tracks whether moisture came from ESP32 or manual input</p>
-      </div>
+      <div><h3 class="card-title">{{ tr('recentirr') }}</h3><p class="card-subtitle">{{ tr('track') }}</p></div>
     </div>
     {% if recent_irrigation %}
       <div class="table-wrap">
         <table>
-          <thead>
-            <tr>
-              <th>Crop</th>
-              <th>Moisture</th>
-              <th>Condition</th>
-              <th>Source</th>
-            </tr>
-          </thead>
+          <thead><tr><th>{{ tr('cropcol') }}</th><th>{{ tr('moisturecol') }}</th><th>{{ tr('condition') }}</th><th>{{ tr('source') }}</th></tr></thead>
           <tbody>
             {% for r in recent_irrigation %}
             <tr>
@@ -288,7 +377,7 @@
               <td class="font-mono xs">{{ r.moisture }}%</td>
               <td>
                 <span class="badge {% if r.condition_label == 'Low moisture' %}badge-danger{% elif r.condition_label == 'Moderate moisture' %}badge-amber{% else %}badge-green{% endif %}">
-                  {{ r.condition_label }}
+                  {% if r.condition_label == 'Low moisture' %}{{ tr('low') }}{% elif r.condition_label == 'Moderate moisture' %}{{ tr('moderate') }}{% else %}{{ tr('high') }}{% endif %}
                 </span>
               </td>
               <td class="xs text-muted">{{ r.moisture_source }}</td>
@@ -299,8 +388,8 @@
       </div>
     {% else %}
       <div class="empty-state" style="padding:1.4rem;">
-        <p class="small mb-1">No irrigation advisory checks yet.</p>
-        <a href="{{ url_for('irrigation_page') }}" class="btn btn-secondary btn-sm">Open Smart Irrigation</a>
+        <p class="small mb-1">{{ tr('noirr') }}</p>
+        <a href="{{ url_for('irrigation_page') }}" class="btn btn-secondary btn-sm">{{ tr('openirr') }}</a>
       </div>
     {% endif %}
   </div>

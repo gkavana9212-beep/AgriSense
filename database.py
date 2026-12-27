@@ -1,4 +1,3 @@
-
 """
 AgriSense Database Helper
 -------------------------
@@ -18,6 +17,8 @@ from werkzeug.security import generate_password_hash, check_password_hash
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE_DIR, "agrisense.db")
 DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
+
+SUPPORTED_LANGUAGES = ("en", "kn", "hi", "te", "ta")
 
 
 def using_postgres():
@@ -85,6 +86,7 @@ TABLES = [
         role TEXT NOT NULL DEFAULT 'farmer',
         phone TEXT DEFAULT '',
         location TEXT DEFAULT '',
+        preferred_language TEXT NOT NULL DEFAULT '',
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )
     """,
@@ -183,8 +185,51 @@ TABLES = [
 ]
 
 
+def _ensure_preferred_language_column(conn):
+    """
+    Safely add preferred_language to databases created by older
+    AgriSense versions. Existing users receive an empty preference
+    and will be asked to choose a language at their next login.
+    """
+
+    if using_postgres():
+        row = execute(
+            conn,
+            """
+            SELECT 1
+            FROM information_schema.columns
+            WHERE table_schema = current_schema()
+              AND table_name = 'users'
+              AND column_name = 'preferred_language'
+            """
+        ).fetchone()
+
+        if not row:
+            conn.execute(
+                """
+                ALTER TABLE users
+                ADD COLUMN preferred_language TEXT NOT NULL DEFAULT ''
+                """
+            )
+
+    else:
+        columns = conn.execute(
+            "PRAGMA table_info(users)"
+        ).fetchall()
+
+        column_names = {row["name"] for row in columns}
+
+        if "preferred_language" not in column_names:
+            conn.execute(
+                """
+                ALTER TABLE users
+                ADD COLUMN preferred_language TEXT NOT NULL DEFAULT ''
+                """
+            )
+
+
 def init_db():
-    """Create all required database tables."""
+    """Create all required database tables and apply safe migrations."""
 
     conn = get_connection()
 
@@ -209,6 +254,7 @@ def init_db():
 
             conn.execute(statement)
 
+        _ensure_preferred_language_column(conn)
         conn.commit()
 
     except Exception:
@@ -239,9 +285,10 @@ def create_user(full_name, email, password, role="farmer",
             conn,
             """
             INSERT INTO users (
-                full_name, email, password_hash, role, phone, location
+                full_name, email, password_hash, role, phone,
+                location, preferred_language
             )
-            VALUES (?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 full_name.strip(),
@@ -249,7 +296,8 @@ def create_user(full_name, email, password, role="farmer",
                 generate_password_hash(password),
                 role if role in ("farmer", "buyer") else "farmer",
                 phone.strip(),
-                location.strip()
+                location.strip(),
+                ""
             )
         )
 
@@ -258,7 +306,8 @@ def create_user(full_name, email, password, role="farmer",
         user = execute(
             conn,
             """
-            SELECT id, full_name, email, role, phone, location, created_at
+            SELECT id, full_name, email, role, phone, location,
+                   preferred_language, created_at
             FROM users WHERE id = ?
             """,
             (new_id,)
@@ -312,13 +361,50 @@ def get_user_by_id(user_id):
         row = execute(
             conn,
             """
-            SELECT id, full_name, email, role, phone, location, created_at
+            SELECT id, full_name, email, role, phone, location,
+                   preferred_language, created_at
             FROM users WHERE id = ?
             """,
             (user_id,)
         ).fetchone()
 
         return dict(row) if row else None
+
+    finally:
+        conn.close()
+
+
+def update_user_language(user_id, language):
+    """
+    Save a user's website language preference.
+
+    Returns True when the user row was updated, otherwise False.
+    """
+
+    language = str(language or "").strip().lower()
+
+    if language not in SUPPORTED_LANGUAGES or not user_id:
+        return False
+
+    conn = get_connection()
+
+    try:
+        cursor = execute(
+            conn,
+            """
+            UPDATE users
+            SET preferred_language = ?
+            WHERE id = ?
+            """,
+            (language, user_id)
+        )
+
+        conn.commit()
+        return cursor.rowcount > 0
+
+    except Exception:
+        conn.rollback()
+        raise
 
     finally:
         conn.close()
@@ -754,11 +840,7 @@ def get_dashboard_counts():
 
         for key, query in queries.items():
             row = execute(conn, query).fetchone()
-
-            if using_postgres():
-                counts[key] = row["total"]
-            else:
-                counts[key] = row["total"]
+            counts[key] = row["total"]
 
         return counts
 

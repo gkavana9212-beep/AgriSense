@@ -163,7 +163,7 @@
         setError(data.error || "Login failed.");
         return;
       }
-      window.location.href = nextUrl || "/dashboard";
+      window.location.href = data.redirect_url || nextUrl || "/dashboard";
     });
 
     regForm.addEventListener("submit", async (e) => {
@@ -191,7 +191,7 @@
         setError(data.error || "Registration failed.");
         return;
       }
-      window.location.href = nextUrl || "/dashboard";
+      window.location.href = data.redirect_url || nextUrl || "/dashboard";
     });
   </script>
 </body>

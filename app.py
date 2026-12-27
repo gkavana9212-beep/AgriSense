@@ -40,8 +40,33 @@ database.init_db()
 
 
 # ==========================================
-# HELPERS & CONTEXT PROCESSOR
+# WEBSITE LANGUAGE SETTINGS
 # ==========================================
+
+SUPPORTED_LANGUAGES = {
+    "en": "English",
+    "kn": "ಕನ್ನಡ",
+    "hi": "हिन्दी",
+    "te": "తెలుగు",
+    "ta": "தமிழ்",
+}
+
+DEFAULT_LANGUAGE = "en"
+
+
+def _safe_local_path(value, fallback=None):
+    """Allow only local application paths for redirects."""
+
+    if not value:
+        return fallback or url_for("dashboard")
+
+    value = str(value).strip()
+
+    if not value.startswith("/") or value.startswith("//"):
+        return fallback or url_for("dashboard")
+
+    return value
+
 
 def get_current_user():
     user_id = session.get("user_id")
@@ -50,6 +75,26 @@ def get_current_user():
         return None
 
     return database.get_user_by_id(user_id)
+
+
+def get_current_language(user=None):
+    """Get the saved user language or temporary session language."""
+
+    if user is None:
+        user = get_current_user()
+
+    if user:
+        saved_language = user.get("preferred_language", "")
+
+        if saved_language in SUPPORTED_LANGUAGES:
+            return saved_language
+
+    session_language = session.get("language", DEFAULT_LANGUAGE)
+
+    if session_language in SUPPORTED_LANGUAGES:
+        return session_language
+
+    return DEFAULT_LANGUAGE
 
 
 def login_required_api(view_func):
@@ -76,6 +121,8 @@ def inject_global_context():
     return {
         "current_user": user,
         "is_guest": user is None,
+        "current_language": get_current_language(user),
+        "language_options": SUPPORTED_LANGUAGES,
     }
 
 
@@ -129,19 +176,104 @@ def continue_as_guest():
 @app.route("/auth")
 def auth_page():
     mode = request.args.get("mode", "login")
-    next_url = request.args.get("next", url_for("dashboard"))
+    next_url = _safe_local_path(
+        request.args.get("next"),
+        url_for("dashboard"),
+    )
 
     if mode not in ("login", "register"):
         mode = "login"
 
-    if not next_url.startswith("/"):
-        next_url = url_for("dashboard")
+    session["post_language_next"] = next_url
 
     return render_template(
         "auth.html",
         mode=mode,
         next_url=next_url,
     )
+
+
+@app.route("/choose-language")
+def choose_language():
+    """Show language selection when a registered user has no preference."""
+
+    user = get_current_user()
+
+    if not user:
+        return redirect(url_for("auth_page"))
+
+    saved_language = user.get("preferred_language", "")
+
+    if saved_language in SUPPORTED_LANGUAGES:
+        next_url = _safe_local_path(
+            session.pop("post_language_next", None)
+        )
+        return redirect(next_url)
+
+    next_url = _safe_local_path(
+        session.get("post_language_next"),
+        url_for("dashboard"),
+    )
+
+    return render_template(
+        "language.html",
+        languages=SUPPORTED_LANGUAGES,
+        next_url=next_url,
+    )
+
+
+@app.route("/set-language", methods=["POST"])
+def set_language():
+    """Save language for logged-in users or temporarily for guests."""
+
+    language = str(
+        request.form.get("language", "")
+    ).strip().lower()
+
+    if language not in SUPPORTED_LANGUAGES:
+        return jsonify({
+            "success": False,
+            "error": "Please select a supported language.",
+        }), 400
+
+    user = get_current_user()
+
+    if user:
+        try:
+            database.update_user_language(
+                user["id"],
+                language,
+            )
+        except Exception:
+            app.logger.exception(
+                "Could not save user language preference."
+            )
+
+            return jsonify({
+                "success": False,
+                "error": "Could not save your language preference.",
+            }), 500
+
+    session["language"] = language
+
+    next_url = _safe_local_path(
+        request.form.get("next") or session.pop(
+            "post_language_next",
+            None,
+        ),
+        url_for("dashboard"),
+    )
+
+    session.pop("post_language_next", None)
+
+    if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+        return jsonify({
+            "success": True,
+            "language": language,
+            "redirect_url": next_url,
+        })
+
+    return redirect(next_url)
 
 
 @app.route("/dashboard")
@@ -279,9 +411,13 @@ def api_register():
     session["user_id"] = user["id"]
     session["is_guest"] = False
 
+    # New users must select their preferred website language.
+    session.pop("language", None)
+
     return jsonify({
         "success": True,
         "user": user,
+        "redirect_url": url_for("choose_language"),
     })
 
 
@@ -303,9 +439,28 @@ def api_login():
     session["user_id"] = user["id"]
     session["is_guest"] = False
 
+    saved_language = user.get("preferred_language", "")
+
+    if saved_language not in SUPPORTED_LANGUAGES:
+        session.pop("language", None)
+
+        return jsonify({
+            "success": True,
+            "user": user,
+            "redirect_url": url_for("choose_language"),
+        })
+
+    session["language"] = saved_language
+
+    next_url = _safe_local_path(
+        session.pop("post_language_next", None),
+        url_for("dashboard"),
+    )
+
     return jsonify({
         "success": True,
         "user": user,
+        "redirect_url": next_url,
     })
 
 
@@ -326,6 +481,7 @@ def api_me():
     return jsonify({
         "authenticated": user is not None,
         "user": user,
+        "language": get_current_language(user),
     })
 
 
@@ -1342,7 +1498,6 @@ Do not begin with a greeting in another language.
     return None
 
 
-    
 # ==========================================
 # AI FARMER ASSISTANT API
 # ==========================================

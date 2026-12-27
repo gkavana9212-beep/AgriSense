@@ -1,37 +1,320 @@
+
 {% extends "base.html" %}
-{% block title %}Smart Irrigation — AgriSense{% endblock %}
-{% block topbar_title %}Smart Irrigation &amp; ESP32 Telemetry{% endblock %}
+{% set lang = current_language|default('en') %}
+
+{% set translations = {
+'en': {
+'title':'Smart Irrigation Advisory',
+'top':'Smart Irrigation & ESP32 Telemetry',
+'logic':'Uses irrigation.py Logic',
+'description':'Read real ESP32 soil moisture and DHT11 temperature/humidity values, then evaluate irrigation advice using crop, soil type, growth stage, and rainfall.',
+'advisory':'Advisory Only · No Automatic Pump Control',
+'hardware':'Hardware & Automation Transparency',
+'hardware_note':'Automatic relay/pump control is not implemented yet. Moisture thresholds (≤30%, 31–60%, >60%) are preliminary demonstration rules requiring field calibration. NPK values come from laboratory soil reports only (no physical NPK sensor).',
+'live_panel':'ESP32 + DHT11 Live Sensor Panel',
+'serial_note':'Real serial readings only — if disconnected, cards remain blank (never fabricated).',
+'refresh':'Refresh Ports',
+'read':'Read Live ESP32',
+'detected':'Detected serial port(s):',
+'click_read':'. Click Read Live ESP32 to collect real median readings.',
+'not_detected':'No USB serial ports detected. Connect your ESP32 or use the clearly marked manual fallback values below.',
+'moisture':'SOIL MOISTURE',
+'temperature':'TEMPERATURE (DHT11)',
+'humidity':'HUMIDITY (DHT11)',
+'raw':'RAW SOIL ADC',
+'awaiting':'Awaiting real reading',
+'raw_source':'ESP32 Raw Value / Soil Raw',
+'samples':'live samples collected',
+'inputs':'Irrigation Analysis Inputs',
+'input_note':'Uses live ESP32 readings when captured, or clearly marked manual fallback values.',
+'form':'Advisory Form',
+'field':'Crop & Field Information',
+'crop':'Crop',
+'soil':'Soil Type',
+'stage':'Growth Stage',
+'rain':'Recent Rainfall (mm)',
+'sensors':'Sensor Values (Live ESP32 or Manual Fallback)',
+'moisture_label':'Moisture (%)',
+'manual':'Manual',
+'temp_label':'Temperature (°C)',
+'optional':'Optional',
+'humidity_label':'Humidity (%)',
+'generate':'Generate Irrigation Advisory Report',
+'report':'AgriSense Irrigation Report',
+'rules':'Generated using your irrigation.py rules',
+'empty':'No advisory report generated yet',
+'empty_note':'Capture ESP32 readings or enter manual fallback values, then click Generate Irrigation Advisory Report.',
+'soil_analysis':'SOIL ANALYSIS',
+'priority':'GROWTH STAGE PRIORITY',
+'action':'ACTION GUIDANCE (MANUAL VERIFICATION REQUIRED)',
+'important':'Important Notes:',
+'important_note':'Advisory only — relay/pump automation is not implemented. Thresholds are preliminary demonstration values; NPK requires laboratory reports.',
+'logs':'Recent Irrigation Advisory Logs',
+'logs_note':'Saved in SQLite with explicit data source attribution',
+'condition':'Condition',
+'source':'Data Source',
+'critical':'Critical',
+'no_logs':'No irrigation checks logged yet.',
+'moisture_col':'Moisture',
+'rain_col':'Rainfall',
+'dash':'—'
+},
+'kn': {
+'title':'ಸ್ಮಾರ್ಟ್ ನೀರಾವರಿ ಸಲಹೆ',
+'top':'ಸ್ಮಾರ್ಟ್ ನೀರಾವರಿ ಮತ್ತು ESP32 ಮಾಹಿತಿ',
+'logic':'irrigation.py ತರ್ಕವನ್ನು ಬಳಸುತ್ತದೆ',
+'description':'ESP32 ಮಣ್ಣಿನ ತೇವಾಂಶ ಮತ್ತು DHT11 ತಾಪಮಾನ/ಆರ್ದ್ರತೆಯ ನೈಜ ಮೌಲ್ಯಗಳನ್ನು ಓದಿ, ಬೆಳೆ, ಮಣ್ಣಿನ ವಿಧ, ಬೆಳವಣಿಗೆಯ ಹಂತ ಮತ್ತು ಮಳೆಯ ಆಧಾರದ ಮೇಲೆ ನೀರಾವರಿ ಸಲಹೆ ನೀಡುತ್ತದೆ.',
+'advisory':'ಸಲಹೆ ಮಾತ್ರ · ಸ್ವಯಂಚಾಲಿತ ಪಂಪ್ ನಿಯಂತ್ರಣ ಇಲ್ಲ',
+'hardware':'ಹಾರ್ಡ್‌ವೇರ್ ಮತ್ತು ಸ್ವಯಂಚಾಲಿತ ವ್ಯವಸ್ಥೆಯ ಮಾಹಿತಿ',
+'hardware_note':'ಸ್ವಯಂಚಾಲಿತ ರಿಲೇ/ಪಂಪ್ ನಿಯಂತ್ರಣವನ್ನು ಇನ್ನೂ ಅಳವಡಿಸಲಾಗಿಲ್ಲ. ತೇವಾಂಶದ ಮಿತಿಗಳು (≤30%, 31–60%, >60%) ಪ್ರಾಥಮಿಕ ಪ್ರದರ್ಶನ ನಿಯಮಗಳಾಗಿದ್ದು, ಕ್ಷೇತ್ರದಲ್ಲಿ ಪರಿಶೀಲನೆ ಅಗತ್ಯ. NPK ಮೌಲ್ಯಗಳು ಪ್ರಯೋಗಾಲಯದ ಮಣ್ಣಿನ ವರದಿಗಳಿಂದ ಮಾತ್ರ ಬರುತ್ತವೆ (ಭೌತಿಕ NPK ಸೆನ್ಸರ್ ಇಲ್ಲ).',
+'live_panel':'ESP32 + DHT11 ನೈಜ ಸೆನ್ಸರ್ ಮಾಹಿತಿ',
+'serial_note':'ನೈಜ ಸೀರಿಯಲ್ ಓದುಗಳು ಮಾತ್ರ — ಸಂಪರ್ಕ ಕಡಿತವಾದರೆ ಮೌಲ್ಯಗಳು ಖಾಲಿಯಾಗಿರುತ್ತವೆ.',
+'refresh':'ಪೋರ್ಟ್‌ಗಳನ್ನು ಮರುಹೊಂದಿಸಿ',
+'read':'ESP32 ನೈಜ ಮಾಹಿತಿ ಓದಿ',
+'detected':'ಪತ್ತೆಯಾದ ಸೀರಿಯಲ್ ಪೋರ್ಟ್‌ಗಳು:',
+'click_read':' ನೈಜ ಮಧ್ಯಮ ಮೌಲ್ಯಗಳನ್ನು ಪಡೆಯಲು ESP32 ನೈಜ ಮಾಹಿತಿ ಓದಿ ಕ್ಲಿಕ್ ಮಾಡಿ.',
+'not_detected':'USB ಸೀರಿಯಲ್ ಪೋರ್ಟ್ ಪತ್ತೆಯಾಗಿಲ್ಲ. ESP32 ಸಂಪರ್ಕಿಸಿ ಅಥವಾ ಕೆಳಗಿನ ಕೈಯಾರೆ ನಮೂದಿಸುವ ಆಯ್ಕೆಯನ್ನು ಬಳಸಿ.',
+'moisture':'ಮಣ್ಣಿನ ತೇವಾಂಶ',
+'temperature':'ತಾಪಮಾನ (DHT11)',
+'humidity':'ಆರ್ದ್ರತೆ (DHT11)',
+'raw':'ಮಣ್ಣಿನ ಕಚ್ಚಾ ADC ಮೌಲ್ಯ',
+'awaiting':'ನೈಜ ಓದಿಗಾಗಿ ಕಾಯುತ್ತಿದೆ',
+'raw_source':'ESP32 ಕಚ್ಚಾ ಮೌಲ್ಯ / ಮಣ್ಣಿನ ಕಚ್ಚಾ ಮೌಲ್ಯ',
+'samples':'ನೈಜ ಮಾದರಿಗಳನ್ನು ಸಂಗ್ರಹಿಸಲಾಗಿದೆ',
+'inputs':'ನೀರಾವರಿ ವಿಶ್ಲೇಷಣೆ ಮಾಹಿತಿ',
+'input_note':'ಲಭ್ಯವಿದ್ದರೆ ESP32 ನೈಜ ಮೌಲ್ಯಗಳನ್ನು ಬಳಸುತ್ತದೆ; ಇಲ್ಲದಿದ್ದರೆ ಕೈಯಾರೆ ನಮೂದಿಸಿದ ಮೌಲ್ಯಗಳನ್ನು ಬಳಸುತ್ತದೆ.',
+'form':'ಸಲಹೆ ನಮೂನೆ',
+'field':'ಬೆಳೆ ಮತ್ತು ಹೊಲದ ಮಾಹಿತಿ',
+'crop':'ಬೆಳೆ',
+'soil':'ಮಣ್ಣಿನ ವಿಧ',
+'stage':'ಬೆಳವಣಿಗೆಯ ಹಂತ',
+'rain':'ಇತ್ತೀಚಿನ ಮಳೆ (mm)',
+'sensors':'ಸೆನ್ಸರ್ ಮೌಲ್ಯಗಳು (ESP32 ಅಥವಾ ಕೈಯಾರೆ ನಮೂದು)',
+'moisture_label':'ತೇವಾಂಶ (%)',
+'manual':'ಕೈಯಾರೆ',
+'temp_label':'ತಾಪಮಾನ (°C)',
+'optional':'ಐಚ್ಛಿಕ',
+'humidity_label':'ಆರ್ದ್ರತೆ (%)',
+'generate':'ನೀರಾವರಿ ಸಲಹೆ ವರದಿ ರಚಿಸಿ',
+'report':'AgriSense ನೀರಾವರಿ ವರದಿ',
+'rules':'ನಿಮ್ಮ irrigation.py ನಿಯಮಗಳ ಆಧಾರದ ಮೇಲೆ ರಚಿಸಲಾಗಿದೆ',
+'empty':'ಇನ್ನೂ ಯಾವುದೇ ಸಲಹೆ ವರದಿ ರಚಿಸಲಾಗಿಲ್ಲ',
+'empty_note':'ESP32 ಮೌಲ್ಯಗಳನ್ನು ಪಡೆಯಿರಿ ಅಥವಾ ಕೈಯಾರೆ ಮೌಲ್ಯಗಳನ್ನು ನಮೂದಿಸಿ. ನಂತರ ನೀರಾವರಿ ಸಲಹೆ ವರದಿ ರಚಿಸಿ ಕ್ಲಿಕ್ ಮಾಡಿ.',
+'soil_analysis':'ಮಣ್ಣಿನ ವಿಶ್ಲೇಷಣೆ',
+'priority':'ಬೆಳವಣಿಗೆಯ ಹಂತದ ಆದ್ಯತೆ',
+'action':'ಕ್ರಮದ ಸಲಹೆಗಳು (ಕೈಯಾರೆ ಪರಿಶೀಲನೆ ಅಗತ್ಯ)',
+'important':'ಮುಖ್ಯ ಸೂಚನೆಗಳು:',
+'important_note':'ಇದು ಸಲಹೆ ಮಾತ್ರ — ರಿಲೇ/ಪಂಪ್ ಸ್ವಯಂಚಾಲಿತ ವ್ಯವಸ್ಥೆ ಇಲ್ಲ. ತೇವಾಂಶದ ಮಿತಿಗಳು ಪ್ರಾಥಮಿಕ ಪ್ರದರ್ಶನ ಮೌಲ್ಯಗಳು; NPKಗೆ ಪ್ರಯೋಗಾಲಯದ ವರದಿ ಅಗತ್ಯ.',
+'logs':'ಇತ್ತೀಚಿನ ನೀರಾವರಿ ಸಲಹೆ ದಾಖಲೆಗಳು',
+'logs_note':'ಡೇಟಾ ಮೂಲದ ವಿವರಗಳೊಂದಿಗೆ SQLite ನಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ',
+'condition':'ಸ್ಥಿತಿ',
+'source':'ಡೇಟಾ ಮೂಲ',
+'critical':'ನಿರ್ಣಾಯಕ',
+'no_logs':'ಇನ್ನೂ ಯಾವುದೇ ನೀರಾವರಿ ಪರಿಶೀಲನೆ ದಾಖಲಾಗಿಲ್ಲ.',
+'moisture_col':'ತೇವಾಂಶ',
+'rain_col':'ಮಳೆ',
+'dash':'—'
+},
+'hi': {
+'title':'स्मार्ट सिंचाई सलाह',
+'top':'स्मार्ट सिंचाई और ESP32 टेलीमेट्री',
+'logic':'irrigation.py के नियमों का उपयोग',
+'description':'ESP32 से मिट्टी की नमी और DHT11 से तापमान/आर्द्रता के वास्तविक मान पढ़ें। फिर फसल, मिट्टी, विकास अवस्था और वर्षा के आधार पर सिंचाई सलाह प्राप्त करें।',
+'advisory':'केवल सलाह · स्वचालित पंप नियंत्रण नहीं',
+'hardware':'हार्डवेयर और स्वचालन की जानकारी',
+'hardware_note':'स्वचालित रिले/पंप नियंत्रण अभी लागू नहीं है। नमी की सीमाएँ (≤30%, 31–60%, >60%) प्रारंभिक प्रदर्शन नियम हैं और खेत में जाँच आवश्यक है। NPK मान केवल प्रयोगशाला की मिट्टी रिपोर्ट से आते हैं (कोई भौतिक NPK सेंसर नहीं)।',
+'live_panel':'ESP32 + DHT11 लाइव सेंसर पैनल',
+'serial_note':'केवल वास्तविक सीरियल रीडिंग — कनेक्शन न होने पर मान खाली रहेंगे।',
+'refresh':'पोर्ट रीफ्रेश करें',
+'read':'ESP32 से लाइव रीडिंग लें',
+'detected':'पहचाने गए सीरियल पोर्ट:',
+'click_read':' वास्तविक औसत रीडिंग प्राप्त करने के लिए ESP32 से लाइव रीडिंग लें पर क्लिक करें।',
+'not_detected':'USB सीरियल पोर्ट नहीं मिला। ESP32 कनेक्ट करें या नीचे दिए गए मैनुअल विकल्प का उपयोग करें।',
+'moisture':'मिट्टी की नमी',
+'temperature':'तापमान (DHT11)',
+'humidity':'आर्द्रता (DHT11)',
+'raw':'कच्चा मिट्टी ADC',
+'awaiting':'वास्तविक रीडिंग की प्रतीक्षा',
+'raw_source':'ESP32 कच्चा मान / मिट्टी कच्चा मान',
+'samples':'लाइव नमूने एकत्र किए गए',
+'inputs':'सिंचाई विश्लेषण इनपुट',
+'input_note':'उपलब्ध होने पर ESP32 की लाइव रीडिंग, अन्यथा स्पष्ट रूप से चिह्नित मैनुअल मान उपयोग होंगे।',
+'form':'सलाह फॉर्म',
+'field':'फसल और खेत की जानकारी',
+'crop':'फसल',
+'soil':'मिट्टी का प्रकार',
+'stage':'विकास अवस्था',
+'rain':'हाल की वर्षा (mm)',
+'sensors':'सेंसर मान (लाइव ESP32 या मैनुअल)',
+'moisture_label':'नमी (%)',
+'manual':'मैनुअल',
+'temp_label':'तापमान (°C)',
+'optional':'वैकल्पिक',
+'humidity_label':'आर्द्रता (%)',
+'generate':'सिंचाई सलाह रिपोर्ट बनाएँ',
+'report':'AgriSense सिंचाई रिपोर्ट',
+'rules':'आपके irrigation.py नियमों के आधार पर तैयार',
+'empty':'अभी तक कोई सलाह रिपोर्ट नहीं बनी है',
+'empty_note':'ESP32 रीडिंग लें या मैनुअल मान दर्ज करें, फिर सिंचाई सलाह रिपोर्ट बनाएँ पर क्लिक करें।',
+'soil_analysis':'मिट्टी का विश्लेषण',
+'priority':'विकास अवस्था की प्राथमिकता',
+'action':'कार्रवाई के सुझाव (मैनुअल जाँच आवश्यक)',
+'important':'महत्वपूर्ण नोट:',
+'important_note':'केवल सलाह — रिले/पंप स्वचालन लागू नहीं है। सीमाएँ प्रारंभिक प्रदर्शन मान हैं; NPK के लिए प्रयोगशाला रिपोर्ट आवश्यक है।',
+'logs':'हाल की सिंचाई सलाह लॉग',
+'logs_note':'डेटा स्रोत के विवरण के साथ SQLite में सहेजा गया',
+'condition':'स्थिति',
+'source':'डेटा स्रोत',
+'critical':'महत्वपूर्ण',
+'no_logs':'अभी तक कोई सिंचाई जाँच दर्ज नहीं हुई है।',
+'moisture_col':'नमी',
+'rain_col':'वर्षा',
+'dash':'—'
+},
+'te': {
+'title':'స్మార్ట్ నీటిపారుదల సలహా',
+'top':'స్మార్ట్ నీటిపారుదల & ESP32 సమాచారం',
+'logic':'irrigation.py నియమాలను ఉపయోగిస్తుంది',
+'description':'ESP32 మట్టి తేమ మరియు DHT11 ఉష్ణోగ్రత/తేమ యొక్క నిజమైన విలువలను చదివి, పంట, నేల రకం, పెరుగుదల దశ మరియు వర్షపాతం ఆధారంగా నీటిపారుదల సలహా ఇస్తుంది.',
+'advisory':'సలహా మాత్రమే · ఆటోమేటిక్ పంప్ నియంత్రణ లేదు',
+'hardware':'హార్డ్‌వేర్ మరియు ఆటోమేషన్ వివరాలు',
+'hardware_note':'ఆటోమేటిక్ రిలే/పంప్ నియంత్రణ ఇంకా అమలు కాలేదు. తేమ పరిమితులు (≤30%, 31–60%, >60%) ప్రాథమిక ప్రదర్శన నియమాలు మాత్రమే; పొలంలో పరీక్షించాలి. NPK విలువలు ప్రయోగశాల మట్టి నివేదికల నుంచే వస్తాయి (భౌతిక NPK సెన్సర్ లేదు).',
+'live_panel':'ESP32 + DHT11 ప్రత్యక్ష సెన్సర్ ప్యానెల్',
+'serial_note':'నిజమైన సీరియల్ రీడింగ్‌లు మాత్రమే — కనెక్షన్ లేకపోతే విలువలు ఖాళీగా ఉంటాయి.',
+'refresh':'పోర్ట్‌లను రిఫ్రెష్ చేయండి',
+'read':'ESP32 ప్రత్యక్ష రీడింగ్ పొందండి',
+'detected':'గుర్తించిన సీరియల్ పోర్ట్‌లు:',
+'click_read':' నిజమైన సగటు రీడింగ్‌ల కోసం ESP32 ప్రత్యక్ష రీడింగ్ పొందండి క్లిక్ చేయండి.',
+'not_detected':'USB సీరియల్ పోర్ట్‌లు గుర్తించబడలేదు. ESP32 కనెక్ట్ చేయండి లేదా క్రింది మాన్యువల్ విలువలను ఉపయోగించండి.',
+'moisture':'నేల తేమ',
+'temperature':'ఉష్ణోగ్రత (DHT11)',
+'humidity':'గాలి తేమ (DHT11)',
+'raw':'మట్టి RAW ADC',
+'awaiting':'నిజమైన రీడింగ్ కోసం వేచి ఉంది',
+'raw_source':'ESP32 RAW విలువ / మట్టి RAW',
+'samples':'ప్రత్యక్ష నమూనాలు సేకరించబడ్డాయి',
+'inputs':'నీటిపారుదల విశ్లేషణ ఇన్‌పుట్‌లు',
+'input_note':'ESP32 ప్రత్యక్ష రీడింగ్‌లు అందుబాటులో ఉంటే వాటిని, లేకపోతే మాన్యువల్ విలువలను ఉపయోగిస్తుంది.',
+'form':'సలహా ఫారం',
+'field':'పంట మరియు పొలం సమాచారం',
+'crop':'పంట',
+'soil':'నేల రకం',
+'stage':'పెరుగుదల దశ',
+'rain':'ఇటీవలి వర్షపాతం (mm)',
+'sensors':'సెన్సర్ విలువలు (ESP32 లేదా మాన్యువల్)',
+'moisture_label':'తేమ (%)',
+'manual':'మాన్యువల్',
+'temp_label':'ఉష్ణోగ్రత (°C)',
+'optional':'ఐచ్ఛికం',
+'humidity_label':'గాలి తేమ (%)',
+'generate':'నీటిపారుదల సలహా నివేదిక రూపొందించండి',
+'report':'AgriSense నీటిపారుదల నివేదిక',
+'rules':'మీ irrigation.py నియమాల ఆధారంగా రూపొందించబడింది',
+'empty':'ఇంకా సలహా నివేదిక రూపొందించబడలేదు',
+'empty_note':'ESP32 రీడింగ్‌లు పొందండి లేదా మాన్యువల్ విలువలను నమోదు చేసి, నీటిపారుదల సలహా నివేదిక రూపొందించండి క్లిక్ చేయండి.',
+'soil_analysis':'నేల విశ్లేషణ',
+'priority':'పెరుగుదల దశ ప్రాధాన్యత',
+'action':'చర్య సూచనలు (మాన్యువల్ తనిఖీ అవసరం)',
+'important':'ముఖ్యమైన గమనికలు:',
+'important_note':'సలహా మాత్రమే — రిలే/పంప్ ఆటోమేషన్ అమలు కాలేదు. పరిమితులు ప్రాథమిక ప్రదర్శన విలువలు; NPK కోసం ప్రయోగశాల నివేదిక అవసరం.',
+'logs':'ఇటీవలి నీటిపారుదల సలహా లాగ్‌లు',
+'logs_note':'డేటా మూల వివరాలతో SQLiteలో సేవ్ చేయబడింది',
+'condition':'స్థితి',
+'source':'డేటా మూలం',
+'critical':'కీలకమైనది',
+'no_logs':'ఇంకా నీటిపారుదల తనిఖీలు నమోదు కాలేదు.',
+'moisture_col':'తేమ',
+'rain_col':'వర్షపాతం',
+'dash':'—'
+},
+'ta': {
+'title':'ஸ்மார்ட் நீர்ப்பாசன ஆலோசனை',
+'top':'ஸ்மார்ட் நீர்ப்பாசனம் மற்றும் ESP32 தகவல்',
+'logic':'irrigation.py விதிகளைப் பயன்படுத்துகிறது',
+'description':'ESP32 மண் ஈரப்பதம் மற்றும் DHT11 வெப்பநிலை/ஈரப்பதத்தின் உண்மையான மதிப்புகளைப் படித்து, பயிர், மண் வகை, வளர்ச்சி நிலை மற்றும் மழையின் அடிப்படையில் நீர்ப்பாசன ஆலோசனை வழங்குகிறது.',
+'advisory':'ஆலோசனை மட்டும் · தானியங்கி பம்ப் கட்டுப்பாடு இல்லை',
+'hardware':'வன்பொருள் மற்றும் தானியக்க விவரங்கள்',
+'hardware_note':'தானியங்கி ரிலே/பம்ப் கட்டுப்பாடு இன்னும் செயல்படுத்தப்படவில்லை. ஈரப்பத வரம்புகள் (≤30%, 31–60%, >60%) ஆரம்பகட்ட செயல்விளக்க விதிகள்; வயலில் சரிபார்க்க வேண்டும். NPK மதிப்புகள் ஆய்வக மண் அறிக்கைகளிலிருந்து மட்டுமே பெறப்படுகின்றன (இயற்பியல் NPK சென்சார் இல்லை).',
+'live_panel':'ESP32 + DHT11 நேரடி சென்சார் பலகம்',
+'serial_note':'உண்மையான சீரியல் அளவீடுகள் மட்டுமே — இணைப்பு இல்லையெனில் மதிப்புகள் காலியாக இருக்கும்.',
+'refresh':'போர்ட்களைப் புதுப்பிக்கவும்',
+'read':'ESP32 நேரடி அளவீடுகளைப் பெறவும்',
+'detected':'கண்டறியப்பட்ட சீரியல் போர்ட்கள்:',
+'click_read':' உண்மையான சராசரி அளவீடுகளைப் பெற ESP32 நேரடி அளவீடுகளைப் பெறவும் என்பதைக் கிளிக் செய்யவும்.',
+'not_detected':'USB சீரியல் போர்ட்கள் கண்டறியப்படவில்லை. ESP32-ஐ இணைக்கவும் அல்லது கீழே உள்ள கைமுறை மதிப்புகளைப் பயன்படுத்தவும்.',
+'moisture':'மண் ஈரப்பதம்',
+'temperature':'வெப்பநிலை (DHT11)',
+'humidity':'காற்று ஈரப்பதம் (DHT11)',
+'raw':'மண் RAW ADC',
+'awaiting':'உண்மையான அளவீட்டுக்காக காத்திருக்கிறது',
+'raw_source':'ESP32 RAW மதிப்பு / மண் RAW',
+'samples':'நேரடி மாதிரிகள் சேகரிக்கப்பட்டன',
+'inputs':'நீர்ப்பாசன பகுப்பாய்வு உள்ளீடுகள்',
+'input_note':'ESP32 நேரடி அளவீடுகள் கிடைத்தால் அவற்றையும், இல்லையெனில் கைமுறை மதிப்புகளையும் பயன்படுத்தும்.',
+'form':'ஆலோசனை படிவம்',
+'field':'பயிர் மற்றும் வயல் தகவல்',
+'crop':'பயிர்',
+'soil':'மண் வகை',
+'stage':'வளர்ச்சி நிலை',
+'rain':'சமீபத்திய மழை (mm)',
+'sensors':'சென்சார் மதிப்புகள் (ESP32 அல்லது கைமுறை)',
+'moisture_label':'ஈரப்பதம் (%)',
+'manual':'கைமுறை',
+'temp_label':'வெப்பநிலை (°C)',
+'optional':'விருப்பத்தேர்வு',
+'humidity_label':'காற்று ஈரப்பதம் (%)',
+'generate':'நீர்ப்பாசன ஆலோசனை அறிக்கையை உருவாக்கவும்',
+'report':'AgriSense நீர்ப்பாசன அறிக்கை',
+'rules':'உங்கள் irrigation.py விதிகளின் அடிப்படையில் உருவாக்கப்பட்டது',
+'empty':'இதுவரை ஆலோசனை அறிக்கை உருவாக்கப்படவில்லை',
+'empty_note':'ESP32 அளவீடுகளைப் பெறவும் அல்லது கைமுறை மதிப்புகளை உள்ளிட்டு, நீர்ப்பாசன ஆலோசனை அறிக்கையை உருவாக்கவும் என்பதைக் கிளிக் செய்யவும்.',
+'soil_analysis':'மண் பகுப்பாய்வு',
+'priority':'வளர்ச்சி நிலை முன்னுரிமை',
+'action':'செயல் வழிகாட்டுதல் (கைமுறை சரிபார்ப்பு அவசியம்)',
+'important':'முக்கிய குறிப்புகள்:',
+'important_note':'ஆலோசனை மட்டும் — ரிலே/பம்ப் தானியக்கம் செயல்படுத்தப்படவில்லை. வரம்புகள் ஆரம்பகட்ட செயல்விளக்க மதிப்புகள்; NPKக்கு ஆய்வக அறிக்கை தேவை.',
+'logs':'சமீபத்திய நீர்ப்பாசன ஆலோசனை பதிவுகள்',
+'logs_note':'தரவு மூல விவரங்களுடன் SQLite-இல் சேமிக்கப்பட்டது',
+'condition':'நிலை',
+'source':'தரவு மூலம்',
+'critical':'முக்கியமானது',
+'no_logs':'இதுவரை நீர்ப்பாசனச் சோதனைகள் பதிவு செய்யப்படவில்லை.',
+'moisture_col':'ஈரப்பதம்',
+'rain_col':'மழை',
+'dash':'—'
+}
+} %}
+
+{% set w = translations.get(lang, translations['en']) %}
+
+{% block title %}{{ w.title }} — AgriSense{% endblock %}
+{% block topbar_title %}{{ w.top }}{% endblock %}
 
 {% block content %}
 <div class="page-header">
   <div style="position:relative; z-index:1;">
-    <span class="badge pill-live"><span class="badge-dot"></span>Reuses irrigation.py Logic</span>
-    <h1>Smart Irrigation Advisory</h1>
-    <p>
-      Read real ESP32 soil moisture and DHT11 temperature/humidity values over USB serial,
-      then evaluate irrigation advice using crop, soil type, growth stage, and rainfall.
-    </p>
+    <span class="badge pill-live"><span class="badge-dot"></span>{{ w.logic }}</span>
+    <h1>{{ w.title }}</h1>
+    <p>{{ w.description }}</p>
   </div>
   <span class="badge pill-pending" style="position:relative; z-index:1;">
-    Advisory Only · No Auto Pump Control
+    {{ w.advisory }}
   </span>
 </div>
 
-<!-- Mandatory Honesty Callout -->
 <div class="callout callout-amber mb-3">
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
   <div>
-    <div class="callout-title">Hardware &amp; Automation Transparency</div>
-    Automatic relay/pump control is <strong>not implemented yet</strong>. Moisture thresholds (&le;30%, 31–60%, &gt;60%) are preliminary demonstration rules requiring field calibration. NPK values come from <strong>laboratory soil reports only</strong> (no physical NPK sensor).
+    <div class="callout-title">{{ w.hardware }}</div>
+    {{ w.hardware_note }}
   </div>
 </div>
 
-<!-- LIVE ESP32 HARDWARE PANEL -->
 <div class="card mb-3">
   <div class="card-header">
     <div>
-      <h3 class="card-title">ESP32 + DHT11 Live Sensor Panel</h3>
-      <p class="card-subtitle">Real serial capture only — if disconnected, cards remain blank (never fabricated).</p>
+      <h3 class="card-title">{{ w.live_panel }}</h3>
+      <p class="card-subtitle">{{ w.serial_note }}</p>
     </div>
     <div style="display:flex; gap:0.55rem; align-items:center; flex-wrap:wrap;">
       <select id="serial-port" style="width:auto; min-width:150px;">
@@ -43,96 +326,92 @@
           <option value="COM5">COM5 (not detected)</option>
         {% endif %}
       </select>
-      <button type="button" class="btn btn-secondary btn-sm" id="refresh-ports-btn">Refresh Ports</button>
-      <button type="button" class="btn btn-primary btn-sm" id="read-esp32-btn">Read Live ESP32</button>
+      <button type="button" class="btn btn-secondary btn-sm" id="refresh-ports-btn">{{ w.refresh }}</button>
+      <button type="button" class="btn btn-primary btn-sm" id="read-esp32-btn">{{ w.read }}</button>
     </div>
   </div>
 
   <div id="esp32-status" class="callout callout-sky mb-2" style="padding:0.7rem 0.95rem;">
     <div>
       {% if metadata.serial_ports %}
-        Detected serial port(s): <strong>{{ metadata.serial_ports|map(attribute='device')|join(', ') }}</strong>. Click <strong>Read Live ESP32</strong> to collect real median readings.
+        {{ w.detected }} <strong>{{ metadata.serial_ports|map(attribute='device')|join(', ') }}</strong>{{ w.click_read }}
       {% else %}
-        No USB serial ports detected right now. Connect your ESP32 or use explicitly marked manual fallback values below.
+        {{ w.not_detected }}
       {% endif %}
     </div>
   </div>
 
   <div class="grid-4">
     <div class="sensor-tile" id="tile-moisture">
-      <div class="xs fw-700 text-muted">SOIL MOISTURE</div>
-      <div class="sensor-value" id="val-moisture">—</div>
-      <div class="xs" id="src-moisture">Awaiting real reading</div>
+      <div class="xs fw-700 text-muted">{{ w.moisture }}</div>
+      <div class="sensor-value" id="val-moisture">{{ w.dash }}</div>
+      <div class="xs" id="src-moisture">{{ w.awaiting }}</div>
       <div class="sensor-bar"><div class="sensor-bar-fill" id="bar-moisture"></div></div>
     </div>
-
     <div class="sensor-tile" id="tile-temp">
-      <div class="xs fw-700 text-muted">TEMPERATURE (DHT11)</div>
-      <div class="sensor-value" id="val-temp">—</div>
-      <div class="xs" id="src-temp">Awaiting real reading</div>
+      <div class="xs fw-700 text-muted">{{ w.temperature }}</div>
+      <div class="sensor-value" id="val-temp">{{ w.dash }}</div>
+      <div class="xs" id="src-temp">{{ w.awaiting }}</div>
       <div class="sensor-bar"><div class="sensor-bar-fill" id="bar-temp" style="background:linear-gradient(90deg,#f59e0b,#ef4444);"></div></div>
     </div>
-
     <div class="sensor-tile" id="tile-humidity">
-      <div class="xs fw-700 text-muted">HUMIDITY (DHT11)</div>
-      <div class="sensor-value" id="val-humidity">—</div>
-      <div class="xs" id="src-humidity">Awaiting real reading</div>
+      <div class="xs fw-700 text-muted">{{ w.humidity }}</div>
+      <div class="sensor-value" id="val-humidity">{{ w.dash }}</div>
+      <div class="xs" id="src-humidity">{{ w.awaiting }}</div>
       <div class="sensor-bar"><div class="sensor-bar-fill" id="bar-humidity" style="background:linear-gradient(90deg,#0284c7,#38bdf8);"></div></div>
     </div>
-
     <div class="sensor-tile" id="tile-raw">
-      <div class="xs fw-700 text-muted">RAW SOIL ADC</div>
-      <div class="sensor-value" id="val-raw">—</div>
-      <div class="xs" id="src-raw">ESP32 Raw Value / Soil Raw</div>
-      <div class="xs text-muted mt-1" id="sample-meta">0 live samples collected</div>
+      <div class="xs fw-700 text-muted">{{ w.raw }}</div>
+      <div class="sensor-value" id="val-raw">{{ w.dash }}</div>
+      <div class="xs" id="src-raw">{{ w.raw_source }}</div>
+      <div class="xs text-muted mt-1" id="sample-meta">0 {{ w.samples }}</div>
     </div>
   </div>
 </div>
 
-<!-- ANALYSIS FORM & REPORT -->
 <div class="split-asymmetric">
   <div class="card">
     <div class="card-header">
       <div>
-        <h3 class="card-title">Irrigation Analysis Inputs</h3>
-        <p class="card-subtitle">Uses live ESP32 readings when captured, or manual fallback clearly tagged.</p>
+        <h3 class="card-title">{{ w.inputs }}</h3>
+        <p class="card-subtitle">{{ w.input_note }}</p>
       </div>
-      <span class="badge badge-neutral">Advisory Form</span>
+      <span class="badge badge-neutral">{{ w.form }}</span>
     </div>
 
     <form id="irrigation-form">
-      <div class="section-divider">Crop &amp; Field Information</div>
+      <div class="section-divider">{{ w.field }}</div>
       <div class="form-grid">
         <div class="form-group">
-          <label for="irr-crop">Crop</label>
+          <label for="irr-crop">{{ w.crop }}</label>
           <select id="irr-crop" required></select>
         </div>
         <div class="form-group">
-          <label for="irr-soil">Soil Type</label>
+          <label for="irr-soil">{{ w.soil }}</label>
           <select id="irr-soil" required></select>
         </div>
         <div class="form-group">
-          <label for="irr-stage">Growth Stage <span class="label-hint" id="stage-critical-hint"></span></label>
+          <label for="irr-stage">{{ w.stage }} <span class="label-hint" id="stage-critical-hint"></span></label>
           <select id="irr-stage" required></select>
         </div>
         <div class="form-group">
-          <label for="irr-rainfall">Recent Rainfall (mm)</label>
+          <label for="irr-rainfall">{{ w.rain }}</label>
           <input type="number" step="any" min="0" max="1000" id="irr-rainfall" required placeholder="e.g., 5" />
         </div>
       </div>
 
-      <div class="section-divider">Sensor Values (Live ESP32 or Manual Fallback)</div>
+      <div class="section-divider">{{ w.sensors }}</div>
       <div class="form-grid-3">
         <div class="form-group">
-          <label for="irr-moisture">Moisture (%) <span class="label-hint" id="hint-moisture">Manual</span></label>
+          <label for="irr-moisture">{{ w.moisture_label }} <span class="label-hint" id="hint-moisture">{{ w.manual }}</span></label>
           <input type="number" step="any" min="0" max="100" id="irr-moisture" required placeholder="0–100" />
         </div>
         <div class="form-group">
-          <label for="irr-temp">Temp (°C) <span class="label-hint" id="hint-temp">Optional</span></label>
+          <label for="irr-temp">{{ w.temp_label }} <span class="label-hint" id="hint-temp">{{ w.optional }}</span></label>
           <input type="number" step="any" min="-10" max="60" id="irr-temp" placeholder="e.g., 28" />
         </div>
         <div class="form-group">
-          <label for="irr-humidity">Humidity (%) <span class="label-hint" id="hint-humidity">Optional</span></label>
+          <label for="irr-humidity">{{ w.humidity_label }} <span class="label-hint" id="hint-humidity">{{ w.optional }}</span></label>
           <input type="number" step="any" min="0" max="100" id="irr-humidity" placeholder="e.g., 60" />
         </div>
       </div>
@@ -140,40 +419,39 @@
       <div id="irr-error" class="callout callout-amber mt-2" style="display:none;"></div>
 
       <button type="submit" class="btn btn-primary btn-lg btn-block mt-3" id="irr-submit">
-        Generate Irrigation Advisory Report
+        {{ w.generate }}
       </button>
     </form>
   </div>
 
-  <!-- Advisory Report Output -->
   <div class="card">
     <div class="card-header">
       <div>
-        <h3 class="card-title">AgriSense Irrigation Report</h3>
-        <p class="card-subtitle">Generated using your exact irrigation.py rules</p>
+        <h3 class="card-title">{{ w.report }}</h3>
+        <p class="card-subtitle">{{ w.rules }}</p>
       </div>
     </div>
 
     <div id="irr-empty" class="empty-state">
       <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin:0 auto; color:#0284c7;"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
-      <h3>No advisory report generated yet</h3>
-      <p class="small mb-0">Capture ESP32 readings or enter manual fallback values, then click <strong>Generate Irrigation Advisory Report</strong>.</p>
+      <h3>{{ w.empty }}</h3>
+      <p class="small mb-0">{{ w.empty_note }}</p>
     </div>
 
     <div id="irr-report" style="display:none;">
       <div id="rep-banner" class="card mb-2" style="padding:1.15rem; text-align:center;">
-        <div id="rep-badge" class="badge mb-1">—</div>
-        <div style="font-size:1.25rem; font-weight:800; color:var(--forest);" id="rep-summary">—</div>
+        <div id="rep-badge" class="badge mb-1">{{ w.dash }}</div>
+        <div style="font-size:1.25rem; font-weight:800; color:var(--forest);" id="rep-summary">{{ w.dash }}</div>
         <div class="xs text-muted mt-1" id="rep-sources"></div>
       </div>
 
       <div class="grid-2 mb-2">
         <div style="padding:0.85rem; background:var(--surface-soft); border:1px solid var(--border); border-radius:12px;">
-          <div class="xs fw-700 text-muted">SOIL ANALYSIS</div>
+          <div class="xs fw-700 text-muted">{{ w.soil_analysis }}</div>
           <p class="small mb-0 mt-1" id="rep-soil-advice"></p>
         </div>
         <div style="padding:0.85rem; background:var(--surface-soft); border:1px solid var(--border); border-radius:12px;">
-          <div class="xs fw-700 text-muted">GROWTH STAGE PRIORITY</div>
+          <div class="xs fw-700 text-muted">{{ w.priority }}</div>
           <p class="small mb-0 mt-1" id="rep-stage-advice"></p>
         </div>
       </div>
@@ -181,40 +459,46 @@
       <div id="rep-alerts" class="mb-2"></div>
 
       <div style="padding:0.9rem; background:var(--surface-soft); border:1px solid var(--border); border-radius:12px;" class="mb-2">
-        <div class="xs fw-700 text-muted mb-1">ACTION GUIDANCE (MANUAL VERIFICATION REQUIRED)</div>
+        <div class="xs fw-700 text-muted mb-1">{{ w.action }}</div>
         <ul class="small mb-0" id="rep-steps" style="padding-left:1.15rem; margin:0;"></ul>
       </div>
 
       <div class="callout callout-amber" style="font-size:0.78rem; padding:0.75rem 0.9rem;">
         <div>
-          <strong>Important Notes:</strong> Advisory only — relay/pump automation is not implemented.
-          Thresholds are preliminary demonstration values; NPK requires lab reports.
+          <strong>{{ w.important }}</strong> {{ w.important_note }}
         </div>
       </div>
     </div>
   </div>
 </div>
 
-<!-- Recent Logs -->
 <div class="card mt-3">
   <div class="card-header">
     <div>
-      <h3 class="card-title">Recent Irrigation Advisory Logs</h3>
-      <p class="card-subtitle">Saved in SQLite with explicit source attribution</p>
+      <h3 class="card-title">{{ w.logs }}</h3>
+      <p class="card-subtitle">{{ w.logs_note }}</p>
     </div>
   </div>
   {% if recent_logs %}
     <div class="table-wrap">
       <table>
         <thead>
-          <tr><th>Crop</th><th>Soil</th><th>Stage</th><th>Moisture</th><th>Rainfall</th><th>Condition</th><th>Data Source</th></tr>
+          <tr>
+            <th>{{ w.crop }}</th>
+            <th>{{ w.soil }}</th>
+            <th>{{ w.stage }}</th>
+            <th>{{ w.moisture_col }}</th>
+            <th>{{ w.rain_col }}</th>
+            <th>{{ w.condition }}</th>
+            <th>{{ w.source }}</th>
+          </tr>
         </thead>
         <tbody>
           {% for log in recent_logs %}
           <tr>
             <td style="text-transform:capitalize;"><strong>{{ log.crop }}</strong></td>
             <td style="text-transform:capitalize;">{{ log.soil_type }}</td>
-            <td style="text-transform:capitalize;">{{ log.growth_stage }}{% if log.is_critical_stage %} <span class="badge badge-amber">Critical</span>{% endif %}</td>
+            <td style="text-transform:capitalize;">{{ log.growth_stage }}{% if log.is_critical_stage %} <span class="badge badge-amber">{{ w.critical }}</span>{% endif %}</td>
             <td class="font-mono xs">{{ log.moisture }}%</td>
             <td class="font-mono xs">{{ log.rainfall }} mm</td>
             <td><span class="badge {% if log.condition_label == 'Low moisture' %}badge-danger{% elif log.condition_label == 'Moderate moisture' %}badge-amber{% else %}badge-green{% endif %}">{{ log.condition_label }}</span></td>
@@ -225,7 +509,7 @@
       </table>
     </div>
   {% else %}
-    <p class="small text-muted mb-0">No irrigation checks logged yet.</p>
+    <p class="small text-muted mb-0">{{ w.no_logs }}</p>
   {% endif %}
 </div>
 {% endblock %}
@@ -234,6 +518,7 @@
 <script>
   window.IRRIGATION_METADATA = {{ metadata|tojson }};
   window.LATEST_SENSOR = {{ latest_sensor|tojson if latest_sensor else 'null' }};
+  window.IRRIGATION_LANGUAGE = {{ lang|tojson }};
 </script>
 <script src="{{ url_for('static', filename='js/irrigation.js') }}"></script>
 {% endblock %}
