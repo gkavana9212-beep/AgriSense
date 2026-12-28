@@ -527,7 +527,13 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  // Load sensor readings immediately
+fetchCloudReading(false);
+
+// Automatically refresh live ESP32 readings every 5 seconds
+setInterval(() => {
   fetchCloudReading(false);
+}, 5000);
   setInterval(() => fetchCloudReading(false), 5000);
 
   document.getElementById("irrigation-form").addEventListener("submit", async (e) => {
